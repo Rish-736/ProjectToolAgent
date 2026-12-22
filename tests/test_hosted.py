@@ -1,7 +1,10 @@
 """The public website: projects survive without a disk, and nothing private or dangerous is offered."""
 
 import io
+import os
 import re
+import subprocess
+import sys
 import tarfile
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -136,3 +139,12 @@ def test_cleanup_deletes_only_expired_projects(cloud, client, monkeypatch):
 def test_the_local_app_has_no_website_parts(client):
     assert client.get("/cleanup").status_code == 404
     assert "data-hosted" not in client.get("/").text
+
+
+def test_the_website_writes_only_to_the_temporary_folder():
+    """The app's own folder is read-only on Vercel, and the tool search keeps its answers for a day."""
+    code = "from app import config; from app.discovery.web import Web; print(Web()._folder.is_relative_to(config.ROOT))"
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=config.ROOT, env={**os.environ, "VERCEL": "1"}, capture_output=True, text=True, check=True
+    )
+    assert result.stdout.strip() == "False"

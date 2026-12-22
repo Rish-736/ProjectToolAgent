@@ -1,6 +1,7 @@
 """Application settings. Every value has a safe default, so the .env file is optional."""
 
 import os
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,12 +23,14 @@ if "PYTEST_VERSION" not in os.environ:  # tests must not depend on a developer's
 PROMPTS_DIR = ROOT / "prompts"
 PROMPT_FILE = PROMPTS_DIR / "project_context_extraction.md"
 FRONTEND_DIR = ROOT / "frontend"
-OUTPUT_DIR = Path(os.environ.get("PTA_OUTPUT_DIR") or ROOT / "output")
 
 # True when the app runs as a public website on Vercel instead of on the user's own computer.
 # Then it never runs tests, never uses an AI key, and shows nobody a list of projects.
 HOSTED = os.environ.get("VERCEL") == "1"
 KEEP_DAYS = 30
+
+# On Vercel, only the temporary folder can be written to. Projects are kept by app/hosted.py there.
+OUTPUT_DIR = Path(tempfile.gettempdir()) / "projecttoolagent" if HOSTED else Path(os.environ.get("PTA_OUTPUT_DIR") or ROOT / "output")
 
 # Vercel accepts at most 4.5 MB in one upload, all files together.
 MAX_UPLOAD_BYTES = 4_400_000 if HOSTED else 0

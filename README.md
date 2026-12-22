@@ -2,7 +2,9 @@
 
 **Upload the documents of your project. Find out what it needs, what to install and whether it works.**
 
-ProjectToolAgent is a free app that runs on your own computer. It reads the plan of a software or
+**Use it now in your browser: <https://projecttoolagent.vercel.app>**
+
+ProjectToolAgent is a free app. Use the website, or run it on your own computer. It reads the plan of a software or
 engineering project and guides you from the idea to tested code. You do not need to be an experienced
 developer.
 
@@ -19,6 +21,20 @@ developer.
 | **5. Testing** | Run the tests of your code and see which planned tests really pass. |
 
 At the end you can download one report with everything.
+
+## Website or your own computer?
+
+| | Website | Your own computer |
+|---|---|---|
+| Installation | None | Python and this app |
+| Upload, review, tools, setup, report | Yes | Yes |
+| Run the tests of your code | No, a website cannot open your folders | Yes |
+| Reading with AI | No | Optional |
+| Size of your documents | About 4 MB together | PDF 50 MB, MD 5 MB each |
+| Where your documents are kept | On the website, until you delete them or for 30 days after your last change | Only on your computer |
+
+The website has no accounts. Anyone who has the address of your project can open it, so share it with
+care, and use your own computer for confidential documents.
 
 ## Start in 3 steps (Windows)
 
@@ -91,7 +107,7 @@ and write one point for each requirement.
 
 ## Is it safe and private?
 
-- Your documents stay on your computer. **Find tools** sends only public technology names, such as
+- On your own computer, your documents stay there. **Find tools** sends only public technology names, such as
   “PostgreSQL”, to official websites.
 - The app installs nothing. You run every setup command yourself.
 - Text that looks like a password or key is hidden. This catches common formats only, so remove

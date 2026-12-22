@@ -93,6 +93,7 @@ browser) and the Node.js test runner. The engine also ran this project's own tes
 - The tests of Java, C++, C#, PHP, Ruby, Dart and firmware cannot be run yet. The page says so.
 - Custom test commands in `package.json` are shown but not run.
 - Running tests is not isolated from the computer.
+- The public website cannot run tests or read with AI, and takes about 4 MB of documents at a time.
 - The app does not watch for changes. The user starts each run.
 - The app does not write tests or corrections itself. It gives prompts for a coding assistant.
 

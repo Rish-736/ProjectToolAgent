@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% set step = 4 %}
+{% block title %}Setup for {{ a.name }} - ProjectToolAgent{% endblock %}
+
+{% macro command(id, text) %}
+<div class="command">
+  <pre id="{{ id }}" tabindex="0">{{ text }}</pre>
+  <button type="button" class="secondary" data-copy="{{ id }}">Copy</button>
+  <p class="status" role="status"></p>
+</div>
+{% endmacro %}
+
+{% block main %}
+<section class="intro">
+  <h1>Set up {{ a.name }}</h1>
+  <p class="lead">Follow these steps from top to bottom. You run every command yourself, so nothing happens without you.</p>
+  {% if not plan %}
+  <p>The instructions depend on the tools your project needs.</p>
+  <p><a class="button primary" href="/projects/{{ a.id }}/tools">Find tools first</a></p>
+  {% else %}
+  {% for b in plan.blockers %}<p class="warning"><b>Decide this first:</b> {{ b }} <a href="/projects/{{ a.id }}#disagreements">Answer</a></p>{% endfor %}
+  {% if outdated %}<p class="warning">You changed the review after the last search. <a href="/projects/{{ a.id }}/tools">Search again</a> to be sure that nothing is missing here.</p>{% endif %}
+  <div class="actions">
+    <a class="button primary" href="/projects/{{ a.id }}/testing">Continue to testing</a>
+    <a class="button secondary" href="/projects/{{ a.id }}/setup/guide">Download as a guide</a>
+    {% for name in plan.files %}<a class="button secondary" href="/projects/{{ a.id }}/setup/files/{{ loop.index0 }}">Download {{ name }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{% if plan %}
+<details class="picker" {% if offered|rejectattr(2)|list %}open{% endif %}>
+  <summary>Choose what to include</summary>
+  <form action="/projects/{{ a.id }}/setup" method="post">
+    <fieldset>
+      <legend>My computer</legend>
+      {% for s in systems %}<label><input type="radio" name="system" value="{{ s }}" {% if s == plan.system %}checked{% endif %}> {{ s }}</label>{% endfor %}
+    </fieldset>
+    {% if offered %}
+    <fieldset>
+      <legend>Additional tools</legend>
+      {% for key, r, chosen in offered %}<label><input type="checkbox" name="tool" value="{{ key }}" {% if chosen %}checked{% endif %}> {{ r.candidate.name }} <span class="note">{{ r.candidate.kind }}, {{ r.verdict|lower }}</span></label>{% endfor %}
+    </fieldset>
+    {% endif %}
+    <button class="secondary">Update the instructions</button>
+  </form>
+</details>
+
+{% set count = namespace(n=0) %}
+{% for section in plan.sections %}
+<section class="group" id="{{ section.key }}">
+  <h2>{{ section.title }}</h2>
+  <p>{{ section.intro }}</p>
+  {% for s in section.steps %}
+  {% set count.n = count.n + 1 %}
+  <article class="step">
+    <h3>{{ count.n }}. {{ s.title }}</h3>
+    {% if s.skip_when %}<p class="note">Skip this step if {{ s.skip_when }}.</p>{% endif %}
+    <p>{{ s.what }}</p>
+    <p class="note">Why: {{ s.why }}</p>
+    <p class="where {% if s.where not in ['Any terminal', 'Terminal in your project folder'] %}other{% endif %}">{{ s.where }}{% if s.file_name %}: {{ s.file_name }}{% endif %}</p>
+    {% for link in s.links %}<p><a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ link }}</a></p>{% endfor %}
+    {% for text in s.commands %}{{ command("step-" ~ count.n ~ "-" ~ loop.index, text) }}{% endfor %}
+    <p><b>You should see:</b> {{ s.expect }}</p>
+    {% if s.check %}
+    <h4>Check it</h4>
+    {% if s.check_where != s.where %}<p class="where {% if s.check_where in ['Inside Claude Code', 'Inside Codex'] %}other{% endif %}">{{ s.check_where }}</p>{% endif %}
+    {{ command("check-" ~ count.n, s.check) }}
+    <p><b>You should see:</b> {{ s.check_expect }}</p>
+    {% endif %}
+    <details><summary>If it does not work</summary><p>{{ s.if_it_fails }}</p></details>
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

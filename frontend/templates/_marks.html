@@ -1,0 +1,5 @@
+{% macro src(sources) %}
+<span class="sources">{% set shown = [] %}{% for s in sources if (s.doc, s.where) not in shown %}{% set _ = shown.append((s.doc, s.where)) %}<span class="src {{ s.doc }}" title="{{ s.filename }}{% if s.section %}: {{ s.section }}{% endif %}">{{ s.doc.label }}, {{ s.where }}</span>{% endfor %}</span>
+{% endmacro %}
+{% macro sure(value) %}{% if value != "documented" %}<span class="sure">{{ value }}</span>{% endif %}{% endmacro %}
+{% macro ai(item) %}{% if item.from_ai %}<span class="sure" title="Found by the AI model. Check it against the source.">AI</span>{% endif %}{% endmacro %}

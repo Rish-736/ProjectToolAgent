@@ -1,0 +1,151 @@
+"use strict";
+
+// Upload without leaving the page, so chosen files are kept when one of them has a problem.
+const form = document.getElementById("upload");
+if (form) {
+  const button = form.querySelector("button");
+  const status = form.querySelector(".status");
+  const say = (text, bad = false) => {
+    status.textContent = text;
+    status.classList.toggle("bad", bad);
+  };
+  const showError = (name, text) => {
+    const box = document.getElementById(`${name}-error`);
+    box.textContent = text;
+    box.hidden = !text;
+  };
+
+  form.querySelectorAll("[data-slot]").forEach((slot) => {
+    const input = slot.querySelector("input");
+    input.addEventListener("change", () => showError(input.name, ""));
+    slot.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      slot.classList.add("drag");
+    });
+    slot.addEventListener("dragleave", () => slot.classList.remove("drag"));
+    slot.addEventListener("drop", (event) => {
+      event.preventDefault();
+      slot.classList.remove("drag");
+      if (event.dataTransfer.files.length) {
+        input.files = event.dataTransfer.files;
+        input.dispatchEvent(new Event("change"));
+      }
+    });
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const inputs = [...form.querySelectorAll("input[type=file]")];
+    inputs.forEach((input) => showError(input.name, ""));
+    if (!inputs.some((input) => input.files.length)) {
+      say("Choose at least one document first.", true);
+      return;
+    }
+    button.disabled = true;
+    const started = Date.now();
+    const tick = () => say(`Reading your documents… ${Math.round((Date.now() - started) / 1000)} s`);
+    tick();
+    const timer = setInterval(tick, 1000);
+    try {
+      const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
+      const result = await response.json();
+      if (result.redirect) {
+        clearInterval(timer);
+        say("Done. Opening the results…");
+        location.assign(result.redirect);
+        return;
+      }
+      Object.entries(result.errors || {}).forEach(([name, text]) => showError(name, text));
+      clearInterval(timer);
+      say(result.message || "Fix the file marked above, then try again.", true);
+    } catch {
+      clearInterval(timer);
+      say("The app did not answer. Check that its window is still open, then try again.", true);
+    }
+    button.disabled = false;
+  });
+
+  // The browser can bring this page back from its cache with the button still disabled.
+  addEventListener("pageshow", () => {
+    button.disabled = false;
+    say("");
+  });
+}
+
+// Longer jobs: show that something is happening, then open the result.
+document.querySelectorAll("form[data-async]").forEach((job) => {
+  const button = job.querySelector("button");
+  const status = job.querySelector(".status");
+  job.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = new URLSearchParams(new FormData(job));
+    const started = Date.now();
+    const tick = () => {
+      status.textContent = `${job.dataset.async}… ${Math.round((Date.now() - started) / 1000)} s`;
+    };
+    button.disabled = true;
+    status.classList.remove("bad");
+    tick();
+    const timer = setInterval(tick, 1000);
+    let message = "The app did not answer. Check that its window is still open, then try again.";
+    try {
+      const result = await (await fetch(job.action, { method: "POST", body })).json();
+      if (result.redirect) {
+        clearInterval(timer);
+        history.replaceState(null, "", result.redirect);
+        location.reload();
+        return;
+      }
+      message = result.message || message;
+    } catch {
+      // The message above already says what to do.
+    }
+    clearInterval(timer);
+    status.textContent = message;
+    status.classList.add("bad");
+    button.disabled = false;
+  });
+});
+
+// While tests run: show the newest output, and open the results at the end.
+const live = document.querySelector("[data-live]");
+if (live) {
+  const status = live.querySelector(".status");
+  const output = live.querySelector("pre");
+  const look = async () => {
+    try {
+      const now = await (await fetch(live.dataset.live)).json();
+      if (!now.running) {
+        location.replace(location.pathname);
+        return;
+      }
+      const place = now.folder === "." ? "the main folder" : now.folder;
+      status.textContent = `Running ${now.tool} in ${place}, command ${now.number} of ${now.total}, ${now.seconds} s`;
+      output.textContent = now.log || "Waiting for output…";
+      output.scrollTop = output.scrollHeight;
+    } catch {
+      status.textContent = "The app did not answer. Check that its window is still open.";
+    }
+    setTimeout(look, 1000);
+  };
+  look();
+}
+
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  const source = document.getElementById(button.dataset.copy);
+  const status = button.parentElement.querySelector(".status");
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      status.textContent = button.dataset.done || "Copied";
+    } catch {
+      // Some browsers block the modern way of copying. The older way needs the text to be visible.
+      const hidden = source.closest("details");
+      if (hidden) hidden.open = true;
+      getSelection().selectAllChildren(source);
+      status.textContent = document.execCommand("copy")
+        ? button.dataset.done || "Copied"
+        : "Your browser blocked copying. The text is selected: press Ctrl+C.";
+    }
+  });
+});

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ProjectToolAgent{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/">ProjectToolAgent</a>
+    <ol class="steps" aria-label="Steps">
+      {% set step = step|default(1) %}
+      {% for name in ["Upload", "Review", "Tools", "Setup", "Testing"] %}
+      {% set link = {1: "/", 2: "/projects/" ~ a.id if a else "", 3: "/projects/" ~ a.id ~ "/tools" if a else "", 4: "/projects/" ~ a.id ~ "/setup" if a else "", 5: "/projects/" ~ a.id ~ "/testing" if a else ""}.get(loop.index) %}
+      <li {% if loop.index == step %}aria-current="step"{% endif %}>
+        {%- if link and loop.index != step %}<a href="{{ link }}">{{ name }}</a>{% else %}{{ name }}{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </header>
+  <main id="main">{% block main %}{% endblock %}</main>
+</body>
+</html>

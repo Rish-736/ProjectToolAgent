@@ -1,0 +1,19 @@
+{# One upload area. The colour marks this document everywhere its information appears. #}
+{% macro slot(kind, title, accept, contains, limit, current=None, optional=False) %}
+<div class="slot {{ kind }}" data-slot>
+  <h3><label for="{{ kind }}">{{ title }}</label>{% if optional %} <span class="optional">Optional</span>{% endif %}</h3>
+  <p>{{ contains }}</p>
+  {% if current %}<p class="current">Now using <b>{{ current }}</b></p>{% endif %}
+  <input type="file" id="{{ kind }}" name="{{ kind }}" accept="{{ accept }}" aria-describedby="{{ kind }}-note {{ kind }}-error">
+  <p class="note" id="{{ kind }}-note">Up to {{ limit }} MB</p>
+  <p class="error" id="{{ kind }}-error" role="alert" hidden></p>
+</div>
+{% endmacro %}
+
+{% macro slots(current={}) %}
+<div class="slots">
+  {{ slot("architecture", "Project architecture PDF", ".pdf", "Says what you are building: goals, parts, technologies and requirements.", max_pdf_mb, current.architecture) }}
+  {{ slot("testing", "Project testing MD", ".md,.markdown,.txt", "Says how you will check that it works: tests, steps and expected results.", max_md_mb, current.testing) }}
+  {{ slot("context", "Project context MD", ".md,.markdown,.txt", "Details from earlier AI conversations. The prompt on the home page creates it.", max_md_mb, current.context, True) }}
+</div>
+{% endmacro %}

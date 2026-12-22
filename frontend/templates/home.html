@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_upload.html" as upload with context %}
+{% block main %}
+<section class="intro">
+  <h1>See what your project needs before you write code</h1>
+  <p class="lead">Upload the documents that describe your project. You see what is missing or contradictory, which few tools are worth adding, how to set them up, and which of your tests really pass.</p>
+</section>
+
+<form id="upload" action="/projects" method="post" enctype="multipart/form-data">
+  <h2>Upload your documents</h2>
+  <p>Start with one file or add them all together. You can add the others later.</p>
+  {{ upload.slots() }}
+  <div class="actions">
+    <button class="primary">Analyze my project</button>
+    <p class="status" role="status"></p>
+  </div>
+  <p class="note">Your files are read on this computer. Nothing is sent anywhere unless you ask for it later.</p>
+</form>
+
+{% if projects %}
+<section class="history" id="projects">
+  <h2>Your projects</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Project</th><th>Documents</th><th>Last analyzed</th><th>Continue with</th><th><span class="hidden">Delete</span></th></tr></thead>
+    <tbody>{% for p in projects %}<tr>
+      <td><a href="/projects/{{ p.id }}"><b>{{ p.name }}</b></a></td><td>{{ p.documents|join(", ") }}</td><td>{{ p.analyzed.strftime("%d %B %Y, %H:%M") }} UTC</td>
+      <td><a href="/projects/{{ p.id }}{{ p.next_page }}">{{ p.next_step }}</a></td>
+      <td><details class="remove"><summary>Delete</summary><form action="/projects/{{ p.id }}/delete" method="post"><p>This removes the analysis and results of {{ p.name }} from this app for good. Your own documents and code stay.</p><button class="danger">Delete for good</button></form></details></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<section class="prompt" id="context-prompt">
+  <h2>Generate project context prompt</h2>
+  <p>Already discussed your project with Claude Code, Codex or ChatGPT? Copy this prompt into that conversation. It will prepare a structured document containing the technical details our analyzer needs.</p>
+  <ol class="how">
+    <li>Copy the prompt.</li>
+    <li>Paste it into the conversation where you discussed the project, and send it.</li>
+    <li>Save the answer as <code>{{ context_filename }}</code>. Some assistants create the file for you.</li>
+    <li>Read it once. Correct mistakes, and delete any password or key.</li>
+    <li>Upload it above as the project context MD.</li>
+  </ol>
+  <div class="actions">
+    <button type="button" class="secondary" data-copy="prompt-text" data-done="Copied. Now paste it into your AI conversation.">Copy prompt</button>
+    <p class="status" role="status"></p>
+  </div>
+  <details>
+    <summary>Read the prompt</summary>
+    <pre id="prompt-text" tabindex="0">{{ prompt }}</pre>
+  </details>
+</section>
+{% endblock %}

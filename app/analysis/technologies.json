@@ -1,0 +1,47 @@
+{
+  "Programming language": [
+    "Python", "JavaScript", "TypeScript", "Java", {"name": "C#", "aliases": ["CSharp"]}, "C++",
+    {"name": "C", "ambiguous": true}, {"name": "Go", "aliases": ["Golang"], "ambiguous": true},
+    {"name": "Rust", "ambiguous": true}, {"name": "Swift", "ambiguous": true}, "Kotlin", "PHP",
+    {"name": "Ruby", "ambiguous": true}, {"name": "R", "ambiguous": true}, {"name": "Dart", "ambiguous": true},
+    {"name": "Scala", "ambiguous": true}, "MATLAB", "Verilog", "SystemVerilog", "VHDL", "MicroPython",
+    {"name": "Bash", "ambiguous": true}, "PowerShell", {"name": "Lua", "ambiguous": true}, "Elixir", {"name": "Julia", "ambiguous": true}
+  ],
+  "Runtime": [{"name": "Node.js", "aliases": ["NodeJS", "Node JS"]}, {"name": "Deno", "ambiguous": true}, {"name": "Bun", "ambiguous": true}, {"name": ".NET", "aliases": ["dotnet", "ASP.NET Core", "ASP.NET"]}],
+  "Backend framework": [
+    "FastAPI", {"name": "Django", "aliases": ["Django REST Framework"]}, {"name": "Flask", "ambiguous": true},
+    {"name": "Express", "aliases": ["Express.js", "ExpressJS"], "ambiguous": true}, "NestJS", {"name": "Spring Boot", "aliases": ["Spring Framework"]},
+    "Laravel", {"name": "Ruby on Rails", "aliases": ["Rails"]}
+  ],
+  "Frontend framework": [
+    {"name": "React", "aliases": ["React.js", "ReactJS"], "ambiguous": true}, {"name": "Vue", "aliases": ["Vue.js", "VueJS"]},
+    {"name": "Angular", "ambiguous": true}, {"name": "Svelte", "aliases": ["SvelteKit"]}
+  ],
+  "Web framework": [{"name": "Next.js", "aliases": ["NextJS"]}, "Nuxt", "Streamlit", "Gradio"],
+  "Styling": [{"name": "Tailwind CSS", "aliases": ["Tailwind"]}, {"name": "Bootstrap", "ambiguous": true}, "Material UI"],
+  "Mobile framework": ["React Native", {"name": "Flutter", "ambiguous": true}, "SwiftUI", "Jetpack Compose"],
+  "Relational database": [{"name": "PostgreSQL", "aliases": ["Postgres"]}, "MySQL", "MariaDB", "SQLite", {"name": "SQL Server", "aliases": ["MSSQL"]}, "Oracle Database"],
+  "Document or key-value database": [{"name": "MongoDB", "aliases": ["Mongo"]}, "DynamoDB", {"name": "Cassandra", "ambiguous": true}, "Firestore", "CouchDB"],
+  "Cache": ["Redis", "Memcached"],
+  "Time-series database": ["InfluxDB", "TimescaleDB"],
+  "Vector database": ["Pinecone", "Weaviate", {"name": "Chroma", "aliases": ["ChromaDB"], "ambiguous": true}, "Qdrant", "pgvector", "Milvus", "FAISS"],
+  "Hosted backend": ["Firebase", "Supabase"],
+  "Search engine": ["Elasticsearch", "OpenSearch"],
+  "Database library": ["SQLAlchemy", {"name": "Prisma", "ambiguous": true}, "Alembic", "Hibernate", "TypeORM"],
+  "Messaging": [{"name": "Kafka", "aliases": ["Apache Kafka"]}, "RabbitMQ", {"name": "MQTT", "aliases": ["Mosquitto"]}, {"name": "Celery", "ambiguous": true}, "ZeroMQ"],
+  "Interface or protocol": ["GraphQL", "gRPC", {"name": "WebSocket", "aliases": ["WebSockets"]}, {"name": "REST API", "aliases": ["RESTful API", "REST APIs"]}, "OAuth 2.0", {"name": "JWT", "aliases": ["JSON Web Token", "JSON Web Tokens"]}, {"name": "Bluetooth Low Energy", "aliases": ["BLE"]}, "LoRaWAN", "Modbus", {"name": "I2C", "aliases": ["I²C"]}, {"name": "SPI", "ambiguous": true}, "UART", "CAN bus", "MAVLink"],
+  "Cloud platform": [{"name": "AWS", "aliases": ["Amazon Web Services"]}, {"name": "Azure", "aliases": ["Microsoft Azure"]}, {"name": "Google Cloud", "aliases": ["GCP", "Google Cloud Platform"]}],
+  "Hosting": ["Vercel", "Netlify", "Heroku", "Cloudflare", "DigitalOcean"],
+  "Infrastructure": ["Docker", {"name": "Docker Compose", "aliases": ["docker-compose"]}, {"name": "Kubernetes", "aliases": ["K8s"]}, "Terraform", {"name": "Ansible", "ambiguous": true}, {"name": "Nginx", "aliases": ["NGINX"]}],
+  "Build and delivery": ["GitHub Actions", "GitLab CI", {"name": "Jenkins", "ambiguous": true}, "CMake", "Gradle", {"name": "Maven", "ambiguous": true}, "Webpack", {"name": "Vite", "ambiguous": true}, "npm", "pnpm", {"name": "Poetry", "ambiguous": true}, "PlatformIO"],
+  "Testing": ["pytest", {"name": "unittest", "ambiguous": true}, {"name": "Jest", "ambiguous": true}, "Vitest", {"name": "Playwright", "ambiguous": true}, {"name": "Cypress", "ambiguous": true}, {"name": "Selenium", "ambiguous": true}, "JUnit", {"name": "GoogleTest", "aliases": ["gtest"]}, {"name": "Postman", "ambiguous": true}, {"name": "Locust", "ambiguous": true}, "JMeter", {"name": "k6", "ambiguous": true}, {"name": "Unity Test Framework", "aliases": ["ThrowTheSwitch Unity"]}],
+  "Monitoring": [{"name": "Prometheus", "ambiguous": true}, "Grafana", {"name": "Sentry", "ambiguous": true}, "OpenTelemetry"],
+  "Data and AI": ["NumPy", "pandas", {"name": "scikit-learn", "aliases": ["sklearn"]}, "PyTorch", "TensorFlow", {"name": "Keras", "ambiguous": true}, "OpenCV", {"name": "YOLO", "aliases": ["YOLOv5", "YOLOv8", "YOLOv11"]}, "LangChain", "LangGraph", "LlamaIndex", {"name": "Hugging Face", "aliases": ["HuggingFace"]}, "ONNX", {"name": "Ollama"}, {"name": "OpenAI API", "aliases": ["GPT-4", "GPT-4o", "OpenAI"]}, {"name": "Claude API", "aliases": ["Anthropic API", "Anthropic"]}, {"name": "Gemini API", "aliases": ["Google Gemini"]}, "Pydantic", "PyMuPDF", {"name": "Tesseract", "ambiguous": true}],
+  "External service": ["Stripe", "Twilio", "SendGrid", "Auth0", "Google Maps", "Shopify", "PayPal"],
+  "Hardware": ["ESP32", "ESP8266", {"name": "STM32", "aliases": ["STM32F4", "STM32F7", "STM32H7"]}, {"name": "Arduino"}, "Raspberry Pi", "Jetson Nano", "NVIDIA Jetson", "nRF52", "FPGA"],
+  "Embedded software": ["FreeRTOS", {"name": "Zephyr", "ambiguous": true}, "ESP-IDF", {"name": "ROS 2", "aliases": ["ROS2"]}, {"name": "ROS", "ambiguous": true}, "PX4", "ArduPilot", {"name": "Gazebo", "ambiguous": true}, "OpenOCD"],
+  "Design tool": ["KiCad", "Altium Designer", {"name": "Eagle", "ambiguous": true}, "SolidWorks", "Fusion 360", "LTspice", "Figma"],
+  "Game engine": [{"name": "Unity", "ambiguous": true}, "Unreal Engine", {"name": "Godot"}],
+  "Desktop framework": [{"name": "Electron", "ambiguous": true}, "PyQt", {"name": "Qt", "ambiguous": true}, "Tkinter", {"name": "Tauri"}],
+  "Operating system": ["Windows", "Linux", "Ubuntu", "macOS", {"name": "Android"}, "iOS"]
+}

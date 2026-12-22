@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_marks.html" import src %}
+{% set step = 5 %}
+{% block title %}Testing {{ a.name }} - ProjectToolAgent{% endblock %}
+
+{% macro prompt(id, text, label) %}
+<details><summary>{{ label }}</summary>
+  <div class="command prompt-box"><pre id="{{ id }}" tabindex="0">{{ text }}</pre><button type="button" class="secondary" data-copy="{{ id }}" data-done="Copied. Paste it into Claude Code or Codex.">Copy prompt</button><p class="status" role="status"></p></div>
+</details>
+{% endmacro %}
+
+{% block main %}
+{% set ran = v.runs|length > 0 %}
+<section class="intro">
+  <h1>Test {{ a.name }}</h1>
+  <p class="lead">Connect the folder with your project's code. The app finds its tests, runs them when you say so, and compares the results with the tests in your documents.</p>
+  {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+  <div class="actions"><a class="button secondary" href="/projects/{{ a.id }}/testing/plan">Download test plan (JSON)</a><a class="button secondary" href="/projects/{{ a.id }}/report">Download report</a></div>
+</section>
+
+{% if ran and not v.running %}
+<section class="result {% if v.missing %}open{% endif %}">
+  <h2>{% if v.missing %}Not ready yet{% else %}Every documented test passed{% endif %}</h2>
+  <p>Of {{ a.tests|length }} documented tests: {{ v.count("PASS") }} passed, {{ v.count("FAIL") }} failed, {{ a.tests|length - v.count("PASS") - v.count("FAIL") }} not proven.</p>
+  {% if v.missing %}<ul class="excerpts">{% for m in v.missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+
+<section class="group" id="folder">
+  <h2>1. Your project folder</h2>
+  {% if v.folder_problem %}<p class="warning">{{ v.state.folder }}: {{ v.folder_problem }}</p>{% endif %}
+  {% if v.inspection %}
+  <p>Connected: <code>{{ v.inspection.folder }}</code> ({{ v.inspection.files }} files)</p>
+  {% if v.inspection.parts %}
+  <ul class="excerpts">{% for p in v.inspection.parts %}<li><b>{{ p.language }}</b> in {{ "the main folder" if p.folder == "." else p.folder }}{% if p.packages %}, {{ p.packages|length }} package{{ "s" if p.packages|length != 1 }} listed{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% for n in v.inspection.notes %}<p class="warning">{{ n }}</p>{% endfor %}
+  {% endif %}
+  <details {% if not v.inspection or folder_error %}open{% endif %}>
+    <summary>{{ "Use another folder" if v.inspection else "Connect a folder" }}</summary>
+    <form class="connect" action="/projects/{{ a.id }}/testing/folder" method="post">
+      <label for="folder-path">Full path of the folder</label>
+      <p class="note" id="folder-help">Open the folder in File Explorer, click the address bar and copy the path. Example: C:\Users\you\my-project</p>
+      <input type="text" id="folder-path" name="folder" value="{{ typed or v.state.folder }}" required spellcheck="false" autocomplete="off" aria-describedby="folder-help folder-error">
+      <p class="error" id="folder-error" role="alert" {% if not folder_error %}hidden{% endif %}>{{ folder_error }}</p>
+      <label class="option"><input type="checkbox" name="trust" value="yes" required><span><b>I trust the code in this folder.</b> Tests are programs. They can do everything that you can do on this computer, such as change or delete files. Connect only your own project or one from people you trust. Connecting does not run anything yet.</span></label>
+      <button class="primary">Connect</button>
+    </form>
+  </details>
+</section>
+
+{% if v.inspection %}
+<section class="group" id="run">
+  <h2>2. Run the tests</h2>
+  {% if v.running %}
+  <div class="live" data-live="/projects/{{ a.id }}/testing/status">
+    <p class="status" role="status">Starting…</p>
+    <pre tabindex="0"></pre>
+    <form action="/projects/{{ a.id }}/testing/stop" method="post"><button class="secondary">Stop</button></form>
+  </div>
+  {% elif not v.inspection.suites %}
+  <p>No tests were found. Test files are recognized by names such as <code>test_login.py</code> or <code>login.test.js</code>. The prompts below help your coding assistant write them.</p>
+  {% else %}
+  <p>You approve each command by pressing its button. The app runs the command that is shown and adds only options that save the results in a temporary file. It stops after 15 minutes, and private keys in your computer's settings are kept away from the tests.</p>
+  {% set ready = v.inspection.suites|rejectattr("problem")|list %}
+  {% for s in v.inspection.suites %}
+  {% set last = v.runs|selectattr("suite.key", "equalto", s.key)|first %}
+  <article class="step">
+    <h3>{{ s.tool }} <span class="note">{% if s.test_files %}{{ s.test_files }} test file{{ "s" if s.test_files != 1 }}, {% endif %}in {{ "the main folder" if s.folder == "." else s.folder }}</span></h3>
+    {% if s.problem %}<p class="warning">{{ s.problem }}</p>{% else %}
+    {% for w in s.warnings %}<p class="warning">{{ w }}</p>{% endfor %}
+    <pre class="shown">{{ s.shown }}</pre>
+    <form action="/projects/{{ a.id }}/testing/run" method="post"><input type="hidden" name="approved" value="{{ v.approvals[s.key] }}"><button class="{{ 'secondary' if ready|length > 1 or last else 'primary' }}">{{ "Run again" if last else "Run this command" }}</button></form>
+    {% endif %}
+    {% if last %}
+    <p class="outcome"><b>{{ last.count("passed") }} passed, {{ last.count("failed") }} failed, {{ last.count("skipped") }} skipped.</b> {{ last.state|capitalize }} after {{ last.seconds }} s on {{ last.started.strftime("%d %B %Y, %H:%M") }} UTC.</p>
+    {% if last.problem %}<p class="warning">{{ last.problem }}</p>{% endif %}
+    {% if s.key in v.outdated %}<p class="warning">Project files have changed since this run, so the result no longer counts.</p>{% endif %}
+    <details><summary>Output of the command</summary><pre tabindex="0">{{ last.log or "(no output)" }}</pre></details>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% if ready|length > 1 %}
+  <form action="/projects/{{ a.id }}/testing/run" method="post">{% for s in ready %}<input type="hidden" name="approved" value="{{ v.approvals[s.key] }}">{% endfor %}<button class="primary">Run all {{ ready|length }} commands</button></form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if v.failures and not v.running %}
+<section class="group" id="failures">
+  <h2>What failed</h2>
+  <p>The explanations describe typical causes. Check them against the details.</p>
+  {% for f in v.failures %}
+  <article class="step">
+    <h3>{{ f.explanation.title }}</h3>
+    <p class="note">{{ f.result.name }}{% if f.documented %}, belongs to {{ f.documented|join(", ") }}{% endif %}</p>
+    <p>{{ f.explanation.meaning }}</p>
+    <p><b>What to do:</b> {{ f.explanation.next_step }}</p>
+    {% if f.explanation.place %}<p><b>Look here:</b> <code>{{ f.explanation.place }}</code></p>{% endif %}
+    <details><summary>Details from {{ f.run.suite.tool }}</summary><pre tabindex="0">{{ f.result.details or f.result.message }}</pre></details>
+    {{ prompt("fix-" ~ loop.index, f.prompt, "Ask your coding assistant to correct it") }}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="group" id="documented">
+  <h2>{{ "3. Tests in your documents" if v.inspection else "Tests in your documents" }}</h2>
+  <p>PASS appears only when a linked test really ran and passed, or when you checked it yourself. A test is linked automatically if its name contains the ID, for example <code>TC-01</code> or <code>test_tc_01</code>.</p>
+  {% if not a.tests %}<p>Your documents describe no tests.</p>{% endif %}
+  {% for t in a.tests %}
+  {% set c = v.checked.get(t.id) %}
+  <article class="case">
+    <h3><span class="id">{{ t.id }}</span> {{ t.title }} <span class="verdict {{ t.status.split(' ')[0] }}">{{ t.status }}</span></h3>
+    <p>{% if c %}{{ c.reason }}{% else %}Connect your project folder to see whether it passes.{% endif %} {{ src([t.source]) }}</p>
+    {% if t.expected %}<p class="note">Expected: {{ t.expected }}</p>{% endif %}
+    {% if c and c.results %}<ul class="excerpts">{% for key in c.results %}<li>{{ key.split("|", 2)[2] }} <span class="note">{{ key.split("|", 2)[1] }}</span>
+      {% if key in v.state.links.get(t.id, []) %}<form class="inline" action="/projects/{{ a.id }}/testing/link" method="post"><input type="hidden" name="test" value="{{ t.id }}"><input type="hidden" name="result" value="{{ key }}"><input type="hidden" name="keep" value="no"><button class="secondary small">Remove link</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    {% if c and c.suggestions %}<p>Does one of these check the same thing?</p>
+    <ul class="excerpts">{% for key in c.suggestions %}<li>{{ key.split("|", 2)[2] }} <form class="inline" action="/projects/{{ a.id }}/testing/link" method="post"><input type="hidden" name="test" value="{{ t.id }}"><input type="hidden" name="result" value="{{ key }}"><button class="secondary small">Yes, link it</button></form></li>{% endfor %}</ul>{% endif %}
+    {% if t.id in v.prompts %}{{ prompt("write-" ~ loop.index, v.prompts[t.id], "Ask your coding assistant to write this test") }}{% endif %}
+    {% if t.nature in ["manual check", "needs hardware, a service or credentials"] and not (c and c.results) %}
+    <details><summary>I checked this myself</summary>
+      <form class="connect" action="/projects/{{ a.id }}/testing/manual" method="post">
+        <input type="hidden" name="test" value="{{ t.id }}">
+        <label for="note-{{ loop.index }}">What did you see? <span class="note">Optional</span></label>
+        <input type="text" id="note-{{ loop.index }}" name="note" maxlength="300">
+        <div class="actions"><button class="secondary" name="outcome" value="passed">It passed</button><button class="secondary" name="outcome" value="failed">It failed</button>{% if t.id in v.state.manual %}<button class="secondary" name="outcome" value="remove">Remove my answer</button>{% endif %}</div>
+      </form>
+    </details>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

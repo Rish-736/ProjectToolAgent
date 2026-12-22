@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% import "_upload.html" as upload with context %}
+{% from "_marks.html" import src, sure, ai %}
+{% set step = 2 %}
+{% block title %}{{ a.name }} - ProjectToolAgent{% endblock %}
+
+{% macro disputed() %}{% if varargs|select("in", a.disputed)|list %}<a class="disputed" href="#disagreements">disputed</a>{% endif %}{% endmacro %}
+
+{% block main %}
+{% set used = a.technologies|rejectattr("ruled_out")|list %}
+{% set dropped = a.technologies|selectattr("ruled_out")|list %}
+{% set open = a.open_conflicts %}
+{% set critical = a.gaps|selectattr("critical")|list %}
+
+<section class="intro">
+  <h1>{{ a.name }}</h1>
+  {% if a.name_certainty != "documented" %}<p class="note">No document states the project name, so this comes from a title.</p>{% endif %}
+  <p class="lead">
+    {% if open or critical %}
+    Before you continue: {% if open %}<a href="#disagreements">{{ open|length }} disagreement{{ "s" if open|length != 1 }} to settle</a>{% endif %}
+    {%- if open and critical %} and {% endif %}
+    {%- if critical %}<a href="#missing">{{ critical|length }} important gap{{ "s" if critical|length != 1 }} to fill</a>{% endif -%}
+    .
+    {% else %}
+    Check that the information below matches your project.
+    {% endif %}
+  </p>
+  <div class="actions">
+    <a class="button primary" href="/projects/{{ a.id }}/tools">Continue to tools</a>
+    <a class="button secondary" href="/projects/{{ a.id }}/report">Download report</a>
+    <a class="button secondary" href="/projects/{{ a.id }}/json">Download data (JSON)</a>
+  </div>
+</section>
+
+<div class="layout">
+<nav class="contents" aria-label="On this page">
+  <a href="#ai">AI reading <b>{{ "on" if a.ai_model else "off" }}</b></a>
+  <a href="#documents">Documents <b>{{ a.documents|length }}</b></a>
+  <a href="#disagreements">Disagreements <b>{{ a.conflicts|length }}</b></a>
+  <a href="#missing">Missing <b>{{ a.gaps|length }}</b></a>
+  <a href="#description">Description</a>
+  <a href="#modules">Modules <b>{{ a.modules|length }}</b></a>
+  <a href="#requirements">Requirements <b>{{ a.requirements|length }}</b></a>
+  <a href="#technologies">Technologies <b>{{ used|length }}</b></a>
+  <a href="#tests">Tests <b>{{ a.tests|length }}</b></a>
+</nav>
+
+<div class="sections">
+{% include "_ai.html" %}
+
+<section id="documents">
+  <h2>Where the information came from</h2>
+  <p>Each document has its own color. The same color marks every fact taken from it.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Document</th><th>Requirements</th><th>Modules</th><th>Technologies</th><th>Tests</th></tr></thead>
+    <tbody>
+    {% for d in a.documents %}
+    <tr><td><span class="src {{ d.kind }}">{{ d.kind.label }}</span> {{ d.filename }}</td><td>{{ d.requirements }}</td><td>{{ d.modules }}</td><td>{{ d.technologies }}</td><td>{{ d.tests }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% for d in a.documents %}{% for w in d.warnings %}
+  <p class="warning"><b>{{ d.kind.label }}:</b> {{ w }}</p>
+  {% endfor %}{% endfor %}
+  {% for d in a.documents if d.visuals|selectattr("image")|list %}
+  <details>
+    <summary>Look at the pages with diagrams or pictures</summary>
+    <div class="pages">
+      {% for v in d.visuals if v.image %}
+      <a href="/projects/{{ a.id }}/pages/{{ v.page }}" target="_blank"><img src="/projects/{{ a.id }}/pages/{{ v.page }}" alt="Page {{ v.page }} of {{ d.filename }}" loading="lazy"><span>Page {{ v.page }}</span></a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  <details {% if a.documents|length == 1 %}open{% endif %}>
+    <summary>Add or replace a document</summary>
+    {% set ns = namespace(current={}) %}
+    {% for d in a.documents %}{% set _ = ns.current.update({d.kind.value: d.filename}) %}{% endfor %}
+    <form id="upload" action="/projects/{{ a.id }}/documents" method="post" enctype="multipart/form-data">
+      {{ upload.slots(ns.current) }}
+      <div class="actions"><button class="primary">Analyze again</button><p class="status" role="status"></p></div>
+    </form>
+  </details>
+</section>
+
+<section id="disagreements">
+  <h2>Disagreements between documents</h2>
+  {% if not a.conflicts %}
+  <p>{% if a.documents|length > 1 %}No clear disagreements were found.{% else %}There is only one document, so there is nothing to compare.{% endif %}</p>
+  {% endif %}
+  {% for c in a.conflicts %}
+  <form class="conflict {% if c.answer %}settled{% endif %}" action="/projects/{{ a.id }}/answers" method="post">
+    <input type="hidden" name="key" value="{{ c.key }}">
+    <fieldset>
+      <legend>{{ c.topic }} {{ ai(c) }}</legend>
+      <p>{{ c.question }}{% if not c.important and not c.answer %} <span class="note">Only the wording may differ.</span>{% endif %}</p>
+      {% for o in c.options %}
+      <label class="option">
+        <input type="radio" name="answer" value="{{ o.label }}" required {% if c.answer == o.label %}checked{% endif %}>
+        <span><b>{{ o.label }}</b>{% if o.quote != o.label %}<q>{{ o.quote }}</q>{% endif %}{{ src([o.source]) }}</span>
+      </label>
+      {% endfor %}
+      {% if c.subject in ("technology", "statement") %}
+      <label class="option"><input type="radio" name="answer" value="{{ KEEP_ALL }}" {% if c.answer == KEEP_ALL %}checked{% endif %}><span><b>{{ "The project uses all of these" if c.subject == "technology" else "Both are true" }}</b></span></label>
+      {% endif %}
+      <button class="secondary">{{ "Change answer" if c.answer else "Save answer" }}</button>
+      {% if c.answer %}<span class="saved">Answer saved</span>{% endif %}
+    </fieldset>
+  </form>
+  {% endfor %}
+</section>
+
+<section id="missing">
+  <h2>Missing or undecided</h2>
+  {% if not a.gaps %}<p>Nothing obvious is missing.</p>{% endif %}
+  <ul class="gaps">
+    {% for g in a.gaps %}
+    <li class="{% if g.critical %}critical{% endif %}"><b>{{ g.message }}</b> {{ g.advice }} {{ ai(g) }} {% if g.source %}{{ src([g.source]) }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section id="description">
+  <h2>Project description</h2>
+  {% set filled = a.topics|selectattr("excerpts")|list %}
+  {% if not filled %}<p>No descriptive sections were recognized.</p>{% endif %}
+  {% for t in filled %}
+  <details {% if loop.first %}open{% endif %}>
+    <summary>{{ t.title }}</summary>
+    <ul class="excerpts">
+      {% for e in visible_excerpts(t) %}<li>{{ e.text }} {{ ai(e) }} {{ src([e.source]) }}</li>{% endfor %}
+    </ul>
+    {% set hidden = t.excerpts|length - visible_excerpts(t)|length %}
+    {% if hidden > 0 %}<p class="note">{{ hidden }} more in the JSON download.</p>{% endif %}
+  </details>
+  {% endfor %}
+</section>
+
+<section id="modules">
+  <h2>Modules</h2>
+  <p class="note">A module is one part of the project with its own job.</p>
+  {% if a.modules %}
+  <div class="scroll"><table>
+    <thead><tr><th>Module</th><th>What it does</th><th>May depend on</th><th>Source</th></tr></thead>
+    <tbody>{% for m in a.modules %}<tr><td><b>{{ m.name }}</b> {{ ai(m) }}</td><td>{{ m.description or "Not described" }}</td><td>{{ m.mentions|join(", ") or "-" }}</td><td>{{ src(m.sources) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="note">“May depend on” is a guess: the description mentions that module.</p>
+  {% else %}<p>No modules were found.</p>{% endif %}
+</section>
+
+<section id="requirements">
+  <h2>Requirements</h2>
+  <p class="note">A requirement is something the project must do, or a limit it must respect. IDs that start with AUTO were added here because the document has none.</p>
+  {% if a.requirements %}
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Kind</th><th>Priority</th><th>Source</th></tr></thead>
+    <tbody>{% for r in a.requirements %}<tr><td class="id">{{ r.id }}</td><td>{{ r.text }} {{ sure(r.certainty) if not r.from_ai }} {{ ai(r) }} {{ disputed(r.id, r.text) }}</td><td>{{ r.kind }}</td><td>{{ r.priority or "-" }}</td><td>{{ src(r.sources) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No requirements were found.</p>{% endif %}
+</section>
+
+<section id="technologies">
+  <h2>Technologies</h2>
+  <p class="note">These are named in your documents. They are not recommendations.</p>
+  {% if used %}
+  <div class="scroll"><table>
+    <thead><tr><th>Technology</th><th>Version</th><th>Category</th><th>Source</th></tr></thead>
+    <tbody>{% for t in used %}<tr><td title="{{ t.quote }}"><b>{{ t.name }}</b> {{ sure(t.certainty) if not (t.from_ai and t.certainty == "inferred") }} {{ ai(t) }} {{ disputed(t.name) }}</td><td>{{ t.version or "Not stated" }}</td><td>{{ t.category }}</td><td>{{ src(t.sources) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No technologies were found.</p>{% endif %}
+  {% if dropped %}
+  <h3>Not to be used</h3>
+  <ul class="excerpts">{% for t in dropped %}<li><b>{{ t.name }}</b>: “{{ t.quote }}” {{ src(t.sources) }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section id="tests">
+  <h2>Tests</h2>
+  <p>This is what your documents describe. The status says what is needed first. To run tests and see real results, go to <a href="/projects/{{ a.id }}/testing">Testing</a>.</p>
+  {% if a.tests %}
+  <details>
+    <summary>What the statuses mean</summary>
+    <dl>
+      <dt>NOT IMPLEMENTED</dt><dd>The test is described in words. Someone still has to write its code.</dd>
+      <dt>NOT RUN</dt><dd>The code of this test is in your document, but it has not been run.</dd>
+      <dt>MANUAL VALIDATION REQUIRED</dt><dd>A person has to check this.</dd>
+      <dt>BLOCKED</dt><dd>It needs hardware, an outside service or login details.</dd>
+    </dl>
+  </details>
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>Test</th><th>Expected result</th><th>Checks</th><th>Status</th><th>Source</th></tr></thead>
+    <tbody>{% for t in a.tests %}<tr>
+      <td class="id">{{ t.id }}</td><td>{{ t.title }} {{ ai(t) }}<span class="note"> {{ t.category }}</span></td><td>{{ t.expected or "Not stated" }} {{ disputed(t.id) }}</td>
+      <td>{{ t.requirement_ids|join(", ") or "-" }}{% if t.link_certainty == "inferred" %} <span class="sure">suggested</span>{% endif %}</td>
+      <td class="state">{{ t.status }}{% if t.claimed_status %}<span class="note">Document says: {{ t.claimed_status }}</span>{% endif %}</td><td>{{ src([t.source]) }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No tests were found.</p>{% endif %}
+  {% if a.tests and a.requirements %}
+  <h3>Requirements without a test</h3>
+  {% if a.untested %}<ul class="excerpts">{% for r in a.untested %}<li><span class="id">{{ r.id }}</span> {{ r.text }}</li>{% endfor %}</ul>
+  {% else %}<p>Every requirement has at least one test.</p>{% endif %}
+  {% endif %}
+</section>
+
+<p class="note">This project is saved on your computer. You can delete it on the <a href="/#projects">start page</a>.</p>
+</div>
+</div>
+{% endblock %}

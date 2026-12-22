@@ -1,0 +1,3 @@
+# Extra packages needed only to run the automated tests.
+-r requirements.txt
+pytest>=8

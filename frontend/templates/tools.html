@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from "_marks.html" import src, sure %}
+{% set step = 3 %}
+{% block title %}Tools for {{ a.name }} - ProjectToolAgent{% endblock %}
+
+{% macro details(r) %}
+{% set c = r.candidate %}
+<details>
+  <summary>Points, facts and checks</summary>
+  <h4>{{ r.score }} of 10 points</h4>
+  <div class="scroll"><table class="score">
+    <tbody>{% for p in r.points %}<tr><td>{{ p.criterion }}</td><td>{{ p.points }} of {{ p.maximum }}</td><td>{{ p.reason }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h4>Facts</h4>
+  {% if c.summary %}<p>In its maker's words: “{{ c.summary }}”</p>{% endif %}
+  <dl class="facts">
+    {% for label, value in [("Exact name", c.identifier), ("Listed in", c.registry), ("Version", c.version), ("Last update", c.updated), ("License", c.license), ("Runs on", c.runs_on), ("Claude Code", c.claude_code), ("Codex", c.codex), ("Sign-in", c.sign_in)] if value %}
+    <dt>{{ label }}</dt><dd>{{ value }}</dd>
+    {% endfor %}
+    {% if c.docs_url %}<dt>Website</dt><dd><a href="{{ c.docs_url }}" target="_blank" rel="noopener noreferrer">{{ c.docs_url }}</a></dd>{% endif %}
+    {% if c.repo_url %}<dt>Source code</dt><dd><a href="{{ c.repo_url }}" target="_blank" rel="noopener noreferrer">{{ c.repo_url }}</a></dd>{% endif %}
+  </dl>
+  <h4>What was checked</h4>
+  <ul class="excerpts">
+    {% for x in c.evidence %}<li><span class="check {{ 'yes' if x.result == 'confirmed' else 'no' }}">{{ x.result }}</span> <a href="{{ x.url }}" target="_blank" rel="noopener noreferrer">{{ x.claim }}</a>{% if x.detail %}. {{ x.detail }}{% endif %}</li>{% endfor %}
+  </ul>
+</details>
+{% endmacro %}
+
+{% macro card(r) %}
+<article class="need tool">
+  <h3>{{ r.candidate.name }} <span class="note">{{ r.candidate.kind }}</span> <span class="verdict {{ r.verdict.split(' ')[0] }}">{{ r.verdict }}</span></h3>
+  <p>{{ r.why }}{% if r.assistants %} Chosen for {{ r.assistants|join(" and ") }}.{% endif %} {{ src(r.needs[0].sources) }}</p>
+  {% set links = [] %}{% for n in r.needs %}{% for i in n.requirement_ids + n.test_ids if i not in links %}{% set _ = links.append(i) %}{% endfor %}{% endfor %}
+  {% if links %}<p class="note">Related: {{ links|join(", ") }}</p>{% endif %}
+  {% for text in r.attention %}<p class="warning">{{ text }}</p>{% endfor %}
+  {{ details(r) }}
+</article>
+{% endmacro %}
+
+{% block main %}
+{% set open = a.open_conflicts|selectattr("subject", "in", ["technology", "use", "version"])|list %}
+<section class="intro">
+  <h1>Tools for {{ a.name }}</h1>
+  <p class="lead">The app works out what your project needs, looks for tools in official sources, and keeps only what is worth adding.</p>
+  {% if open %}<p class="warning">Your documents disagree about {{ open|map(attribute="topic")|join(", ") }}. <a href="/projects/{{ a.id }}#disagreements">Settle this first</a>, because the result depends on it.</p>{% endif %}
+  {% if outdated %}<p class="warning">You changed the review after this search. The result below already uses your answers, but new needs are found only when you search again.</p>{% endif %}
+  <form data-async="Checking official sources" action="/projects/{{ a.id }}/tools" method="post">
+    <div class="actions">
+      <button class="{{ 'secondary' if d and not outdated else 'primary' }}">{{ "Search again" if d else "Find tools" }}</button>
+      {% if d %}<a class="button {{ 'secondary' if outdated else 'primary' }}" href="/projects/{{ a.id }}/setup">Continue to setup</a>
+      <a class="button secondary" href="/projects/{{ a.id }}/tools/json">Download data (JSON)</a>{% endif %}
+      <p class="status" role="status"></p>
+    </div>
+  </form>
+  <p class="note">This looks up public technology names, such as “PostgreSQL”, on PyPI, npm, GitHub, the official MCP registry and documentation sites. Your documents are not sent. Nothing is installed.</p>
+</section>
+
+{% if e %}
+{% set add = e.pick(V.ESSENTIAL, V.RECOMMENDED, planned=False, assistant=False) %}
+{% set helpers = e.pick(V.ESSENTIAL, V.RECOMMENDED, assistant=True) %}
+{% set optional = e.pick(V.OPTIONAL, planned=False) %}
+{% set waiting = e.pick(V.WAITING) %}
+{% set planned = e.pick(V.ESSENTIAL, V.RECOMMENDED, V.OPTIONAL, planned=True) %}
+{% set rejected = e.pick(V.REJECTED) %}
+
+<section class="result">
+  <h2>{% if add or helpers %}Add {{ (add + helpers)|length }} tool{{ "s" if (add + helpers)|length != 1 }}: {{ (add + helpers)|map(attribute="candidate.name")|join(", ") }}{% else %}Nothing needs to be added{% endif %}</h2>
+  <p>{{ planned|length }} technolog{{ "ies are" if planned|length != 1 else "y is" }} already in your plan. {{ optional|length }} more {{ "are" if optional|length != 1 else "is" }} optional, {{ rejected|length }} {{ "were" if rejected|length != 1 else "was" }} rejected{% if waiting %}, and {{ waiting|length }} wait{{ "s" if waiting|length == 1 }} for your decision{% endif %}.</p>
+  {% for note in e.notes %}<p class="warning">{{ note }}</p>{% endfor %}
+</section>
+
+<details class="terms">
+  <summary>What the words on this page mean</summary>
+  <dl>
+    <dt>ESSENTIAL</dt><dd>The project cannot do what your documents say without it.</dd>
+    <dt>RECOMMENDED</dt><dd>It clearly helps to build or test the project.</dd>
+    <dt>OPTIONAL</dt><dd>Useful in some situations. The project works without it.</dd>
+    <dt>REJECTED</dt><dd>Not needed, a duplicate, or unsuitable. The reason is given.</dd>
+    <dt>package</dt><dd>A reusable piece of software that your project's code uses.</dd>
+    <dt>MCP server</dt><dd>A tool that lets an AI coding assistant work with another program or service.</dd>
+    <dt>plugin</dt><dd>An add-on for Claude Code. It can contain skills, commands and MCP servers.</dd>
+    <dt>skill</dt><dd>Written instructions that teach an AI coding assistant one kind of task.</dd>
+  </dl>
+  <p>Points: 8 to 10 can be recommended, 6 or 7 is optional at most, and 5 or fewer is rejected. A tool that nothing in your documents asks for is always rejected.</p>
+</details>
+
+<section class="group">
+  <h2>Add to the project</h2>
+  {% if not add %}<p>Nothing needs to be added.</p>{% endif %}
+  {% for r in add %}{{ card(r) }}{% endfor %}
+</section>
+
+<section class="group">
+  <h2>For your AI coding assistant</h2>
+  <form action="/projects/{{ a.id }}/assistants" method="post">
+    <fieldset class="choices">
+      <legend>I use:</legend>
+      {% for name in all_assistants %}<label><input type="checkbox" name="assistant" value="{{ name }}" {% if name in assistants %}checked{% endif %}> {{ name }}</label>{% endfor %}
+      <button class="secondary">Update</button>
+    </fieldset>
+  </form>
+  {% if not helpers %}<p><b>No additional MCP servers, plugins or skills are necessary for this project.</b> That is a good result: every extra tool has to be set up and kept up to date.</p>{% endif %}
+  {% for r in helpers %}{{ card(r) }}{% endfor %}
+</section>
+
+{% if waiting %}
+<section class="group">
+  <h2>Waiting for your decision</h2>
+  <p><a href="/projects/{{ a.id }}#disagreements">Settle the disagreement</a> to see which of these you need.</p>
+  <ul class="excerpts">{% for r in waiting %}<li><b>{{ r.candidate.name }}</b></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if optional %}
+<section class="group">
+  <h2>Optional</h2>
+  <details><summary>Show {{ optional|length }} optional tool{{ "s" if optional|length != 1 }}</summary>
+  {% for r in optional %}{{ card(r) }}{% endfor %}
+  </details>
+</section>
+{% endif %}
+
+<section class="group">
+  <h2>Already in your plan</h2>
+  <p>Your documents chose these. The app only checked them.</p>
+  {% if planned %}
+  <div class="scroll"><table>
+    <thead><tr><th>Technology</th><th>Newest version</th><th>State</th><th>Look at this</th><th>Website</th></tr></thead>
+    <tbody>{% for r in planned %}<tr>
+      <td><b>{{ r.candidate.name }}</b></td><td>{{ r.candidate.version or "-" }}</td>
+      <td>{% if r.installed %}already installed{% elif r.verdict == V.OPTIONAL %}only an idea so far{% else %}needed{% endif %}</td>
+      <td>{{ r.attention|join(" ") or "-" }}</td>
+      <td><a href="{{ r.candidate.docs_url }}" target="_blank" rel="noopener noreferrer">Documentation</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>None.</p>{% endif %}
+</section>
+
+<section class="group">
+  <h2>Rejected</h2>
+  {% if not rejected %}<p>None.</p>{% else %}
+  <details><summary>Show {{ rejected|length }} rejected tool{{ "s" if rejected|length != 1 }} and why</summary>
+  <div class="scroll"><table>
+    <thead><tr><th>Tool</th><th>Type</th><th>Reason</th></tr></thead>
+    <tbody>{% for r in rejected %}<tr><td><b>{{ r.candidate.name }}</b></td><td>{{ r.candidate.kind }}</td><td>{{ r.why }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  </details>{% endif %}
+</section>
+
+{% if d.left_out %}
+<section class="group">
+  <h2>Not looked up</h2>
+  <ul class="excerpts">{% for x in d.left_out %}<li><b>{{ x.name }}</b>: {{ x.reason }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<p class="note">Checked on {{ d.created.strftime("%d %B %Y, %H:%M") }} UTC. Answers from these sites are kept for one day.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+<section id="ai">
+  <h2>Read the documents with AI</h2>
+  {% if a.ai_model %}
+  <p>{{ a.ai_model }} has read your documents. What it added is marked {{ ai({"from_ai": true}) }}. Each of those findings quotes your document, but the model can still misunderstand something. Its open questions have no quote.</p>
+  {% for note in a.ai_notes %}<p class="note">{{ note }}</p>{% endfor %}
+  <form action="/projects/{{ a.id }}/ai/remove" method="post"><button class="secondary">Remove the AI findings</button></form>
+  {% else %}
+  <p>Optional. The results below come from fixed rules, which read lists and tables well but miss facts in normal sentences. An AI model can find those, compare statements by meaning and describe diagrams.</p>
+  {% endif %}
+
+  {% if provider %}
+  <details {% if not a.ai_model %}open{% endif %}>
+    <summary>{{ "Read again" if a.ai_model else "Start reading" }}</summary>
+    <form data-async="The AI model is reading. This can take several minutes" action="/projects/{{ a.id }}/ai" method="post">
+      <p>Model: <b>{{ provider.model }}</b>{% if not provider.is_local %} from {{ provider.name }}{% endif %}. Your documents have about {{ "{:,}".format(tokens) }} tokens. A token is a piece of a word, and AI services charge by the token.</p>
+      {% if provider.is_local %}
+      <p>This model runs on your computer, so your documents stay here and there is no charge.</p>
+      {% endif %}
+      <label class="option"><input type="checkbox" name="agree" value="yes" required><span>
+        {% if provider.is_local %}Read my documents with this model.
+        {% else %}Send the text of my documents to <b>{{ provider.name }}</b>. I may be charged for this, and that company's data rules apply.{% endif %}</span></label>
+      {% if pictures %}
+      <label class="option"><input type="checkbox" name="pictures" value="yes"><span>Also use pictures of {{ pictures }} page{{ "s" if pictures != 1 }} with diagrams. Passwords and keys are hidden in the text, but not in pictures. Check those pages first.</span></label>
+      {% endif %}
+      <div class="actions"><button class="primary">Read with AI</button><p class="status" role="status"></p></div>
+    </form>
+  </details>
+  {% else %}
+  {% if ai_problem %}<p class="warning"><b>AI is not ready:</b> {{ ai_problem }}</p>{% endif %}
+  <details>
+    <summary>How to set it up</summary>
+    <ol class="how">
+      <li>In the ProjectToolAgent folder, copy the file <code>.env.example</code> and name the copy <code>.env</code>.</li>
+      <li>Open <code>.env</code> in Notepad. Remove the <code>#</code> before the lines of the service you want, and fill in the values. The file explains each one.</li>
+      <li>Close the app's window, start the app again and come back to this page.</li>
+    </ol>
+    <p class="note">An API key is a private password that lets a program use a service on your account. Keep it in the <code>.env</code> file only.</p>
+  </details>
+  {% endif %}
+</section>

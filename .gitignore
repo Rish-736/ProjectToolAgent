@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+# Your analyzed projects are private: they stay on this computer.
+output/
+.claude/

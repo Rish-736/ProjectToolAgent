@@ -158,3 +158,11 @@ python -m venv .venv
 ## Author
 
 Made by [Rish-736](https://github.com/Rish-736).
+
+## License
+
+The code in this repository is under the [MIT License](LICENSE): you may use, change and share it,
+as long as you keep the license text.
+
+The app reads PDFs with PyMuPDF, which is installed separately and has its own license (AGPL or
+commercial). If you share or host the app together with PyMuPDF, follow that license too.

@@ -151,10 +151,24 @@ duplicate check apply whatever the points.
 | markdown-it-py | Markdown with line numbers |
 | httpx2 | Requests to registries and OpenAI-format AI services. The anthropic package needs it anyway |
 | anthropic | Official library for Claude |
+| vercel-blob | Storage for the public website. The local app does not use it |
 | pytest | Tests only |
 
 **License note:** PyMuPDF is offered under the AGPL or a commercial license. That is fine for
-personal use. Check it before you distribute this app or offer it as a service.
+personal use. This app is also offered as a public website, so its complete source stays public in this
+repository, and every page of the website links to it.
+
+## The public website
+
+The same code runs on Vercel (`vercel.json`). `config.HOSTED` turns on what a public website needs:
+
+- `app/hosted.py` keeps each project as one packed file in private Vercel Blob storage. Each request works
+  in its own temporary folder, and a change is saved before the answer is sent.
+- The random address of a project is its key. There are no accounts and no list of all projects.
+- Connecting folders, running tests and AI reading are switched off on the server, not only hidden.
+- `/cleanup` runs once a day and deletes projects without changes for 30 days.
+- Uploads are limited to about 4 MB together, because Vercel accepts at most 4.5 MB per request.
+- If two people change the same project in the same second, the later change wins.
 
 ## Changes from the structure in the specification
 

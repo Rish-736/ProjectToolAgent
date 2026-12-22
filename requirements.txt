@@ -8,3 +8,4 @@ pymupdf>=1.24.10,<2
 markdown-it-py>=3,<5
 httpx2>=2,<3
 anthropic>=1,<2
+vercel-blob>=0.6,<1

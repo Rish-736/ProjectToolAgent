@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "functions": {
+    "app/main.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{tests/**,docs/**,samples/**,output/**}"
+    }
+  },
+  "crons": [{ "path": "/cleanup", "schedule": "0 4 * * *" }]
+}

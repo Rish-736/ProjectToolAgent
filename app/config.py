@@ -24,9 +24,16 @@ PROMPT_FILE = PROMPTS_DIR / "project_context_extraction.md"
 FRONTEND_DIR = ROOT / "frontend"
 OUTPUT_DIR = Path(os.environ.get("PTA_OUTPUT_DIR") or ROOT / "output")
 
-MAX_PDF_MB = 50
-MAX_MD_MB = 5
-MAX_PDF_PAGES = 600
+# True when the app runs as a public website on Vercel instead of on the user's own computer.
+# Then it never runs tests, never uses an AI key, and shows nobody a list of projects.
+HOSTED = os.environ.get("VERCEL") == "1"
+KEEP_DAYS = 30
+
+# Vercel accepts at most 4.5 MB in one upload, all files together.
+MAX_UPLOAD_BYTES = 4_400_000 if HOSTED else 0
+MAX_PDF_MB = 4 if HOSTED else 50
+MAX_MD_MB = 1 if HOSTED else 5
+MAX_PDF_PAGES = 200 if HOSTED else 600
 # Rendering a page is slow, so only this many diagram pages are shown as pictures.
 MAX_RENDERED_PAGES = 30
 

@@ -1,3 +1,4 @@
+{% if not config.HOSTED %}
 <section id="ai">
   <h2>Read the documents with AI</h2>
   {% if a.ai_model %}
@@ -38,3 +39,4 @@
   </details>
   {% endif %}
 </section>
+{% endif %}

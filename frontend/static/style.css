@@ -185,3 +185,4 @@ dd { margin: 0 0 .6rem; }
 .remove { margin: 0; max-width: 16rem; }
 .remove summary { padding: 0; font-weight: 400; color: var(--danger); }
 .danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+footer { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem) 2rem; }

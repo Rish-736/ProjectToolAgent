@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
-<body>
+<body{% if config.HOSTED %} data-hosted{% endif %}>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <a class="brand" href="/">ProjectToolAgent</a>
@@ -22,6 +22,7 @@
       {% endfor %}
     </ol>
   </header>
-  <main id="main">{% block main %}{% endblock %}</main>
+  <main id="main"{% if config.HOSTED and a %} data-project="{{ a.id }}" data-name="{{ a.name }}"{% endif %}>{% block main %}{% endblock %}</main>
+  {% if config.HOSTED %}<footer class="note">Free and open source. <a href="{{ repo }}">Get the code or the version for your own computer</a>.</footer>{% endif %}
 </body>
 </html>

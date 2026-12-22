@@ -7,13 +7,13 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote, urlsplit
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app import config, storage
+from app import config, hosted, storage
 from app.ai.providers import AiError, AiProvider, configured_provider
 from app.ai.reviewer import number_pieces, picture_pages, review_documents
 from app.analysis.architecture_analyzer import visible_excerpts
@@ -36,8 +36,9 @@ from app.setup.planner import is_selected, plan_setup, selection_key
 log = logging.getLogger(__name__)
 
 app = FastAPI(title="ProjectToolAgent", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(hosted.HostedStorage)
 # Only this computer may use the app, even if a website tries to reach it through the browser.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*"] if config.HOSTED else ["127.0.0.1", "localhost"])
 app.mount("/static", StaticFiles(directory=config.FRONTEND_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=config.FRONTEND_DIR / "templates")
 templates.env.globals.update(
@@ -46,9 +47,23 @@ templates.env.globals.update(
     max_pdf_mb=config.MAX_PDF_MB,
     max_md_mb=config.MAX_MD_MB,
     context_filename=config.CONTEXT_FILENAME,
+    config=config,
+    repo="https://github.com/Rish-736/ProjectToolAgent",
 )
 
 Upload = Annotated[UploadFile | None, File()]
+WENT_WRONG = "Something went wrong. " + (
+    "Try again in a minute." if config.HOSTED else "The details are in the window where you started the app."
+)
+
+
+class OnlyLocal(Exception):
+    """This action needs the user's own computer."""
+
+
+def only_local() -> None:
+    if config.HOSTED:
+        raise OnlyLocal
 
 
 @app.middleware("http")
@@ -62,12 +77,21 @@ async def protect(request: Request, call_next):  # noqa: ANN001, ANN201
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
+    if config.HOSTED and request.url.path.startswith("/projects"):
+        # The address of a project is its key, so it must not end up in caches or search engines.
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
     return response
 
 
 @app.exception_handler(FileNotFoundError)
 def not_found(request: Request, _: FileNotFoundError) -> HTMLResponse:
     return templates.TemplateResponse(request, "not_found.html", status_code=404)
+
+
+@app.exception_handler(OnlyLocal)
+def not_on_website(_: Request, __: OnlyLocal) -> JSONResponse:
+    return JSONResponse({"message": "This works only in the version on your own computer."}, 403)
 
 
 def _read_uploads(
@@ -87,8 +111,8 @@ def _read_uploads(
         except Exception:
             log.exception("Unexpected problem while reading the %s", kind.label)
             errors[kind.value] = (
-                "Something went wrong while reading this file. The details are in the window where "
-                "you started the app. Try saving the file again, or upload another copy."
+                "This file could not be read. Try saving the file again, or upload another copy."
+                + ("" if config.HOSTED else " The details are in the window where you started the app.")
             )
     return documents, errors
 
@@ -123,9 +147,25 @@ def delete_project(project_id: str) -> RedirectResponse:
 
 
 @app.post("/projects")
-def create_project(architecture: Upload = None, testing: Upload = None, context: Upload = None) -> JSONResponse:
+def create_project(
+    request: Request, architecture: Upload = None, testing: Upload = None, context: Upload = None
+) -> JSONResponse:
     uploads = {DocKind.ARCHITECTURE: architecture, DocKind.TESTING: testing, DocKind.CONTEXT: context}
-    return _handle_upload(storage.new_id(), [], uploads)
+    project_id = storage.new_id()
+    response = _handle_upload(project_id, [], uploads)
+    if config.HOSTED and response.status_code == 200:
+        # The website runs on Linux, so ask the browser which commands the visitor needs.
+        system = System.WINDOWS if "Windows" in request.headers.get("user-agent", "") else System.UNIX
+        storage.save_setup_choices(project_id, storage.SetupChoices(system=system))
+    return response
+
+
+@app.get("/cleanup")
+async def clean_up() -> JSONResponse:
+    """Vercel opens this once a day. It can only delete what has expired, so anyone may call it."""
+    if not config.HOSTED:
+        raise FileNotFoundError("cleanup")
+    return JSONResponse({"deleted": await hosted.remove_old()})
 
 
 @app.post("/projects/{project_id}/documents")
@@ -153,6 +193,8 @@ def show_project(request: Request, project_id: str) -> HTMLResponse:
 
 
 def _provider() -> tuple[AiProvider | None, str]:
+    if config.HOSTED:
+        return None, ""  # strangers must not spend the owner's AI credit
     try:
         return configured_provider(), ""
     except AiError as exc:
@@ -175,7 +217,7 @@ def run_ai(
         return JSONResponse({"message": str(exc)}, 502)
     except Exception:
         log.exception("Unexpected problem during the AI analysis")
-        return JSONResponse({"message": "Something went wrong. The details are in the window where you started the app."}, 500)
+        return JSONResponse({"message": WENT_WRONG}, 500)
     storage.save_review(project_id, review)
     return JSONResponse({"redirect": f"/projects/{project_id}#ai"})
 
@@ -225,7 +267,7 @@ def find_tools(project_id: str) -> JSONResponse:
         storage.save_discovery(project_id, discover(analysis, web))
     except Exception:
         log.exception("Unexpected problem during tool discovery")
-        return JSONResponse({"message": "Something went wrong. The details are in the window where you started the app."}, 500)
+        return JSONResponse({"message": WENT_WRONG}, 500)
     finally:
         web.close()
     return JSONResponse({"redirect": f"/projects/{project_id}/tools"})
@@ -310,7 +352,7 @@ def show_testing(request: Request, project_id: str, error: str = "") -> HTMLResp
     return templates.TemplateResponse(request, "testing.html", {"a": view.analysis, "v": view, "error": messages.get(error, "")})
 
 
-@app.post("/projects/{project_id}/testing/folder")
+@app.post("/projects/{project_id}/testing/folder", dependencies=[Depends(only_local)])
 def connect_folder(
     request: Request, project_id: str, folder: Annotated[str, Form()] = "", trust: Annotated[str, Form()] = ""
 ) -> Response:
@@ -323,13 +365,13 @@ def connect_folder(
     return _to_testing(project_id)
 
 
-@app.post("/projects/{project_id}/testing/run")
+@app.post("/projects/{project_id}/testing/run", dependencies=[Depends(only_local)])
 def run_tests(project_id: str, approved: Annotated[list[str] | None, Form()] = None) -> RedirectResponse:
     problem = testing.run(project_id, approved or [])
     return _to_testing(project_id, f"?error={problem}" if problem else "")
 
 
-@app.post("/projects/{project_id}/testing/stop")
+@app.post("/projects/{project_id}/testing/stop", dependencies=[Depends(only_local)])
 def stop_tests(project_id: str) -> RedirectResponse:
     testing.stop(project_id)
     return _to_testing(project_id)
@@ -341,7 +383,7 @@ def testing_status(project_id: str) -> JSONResponse:
     return JSONResponse(testing.progress(project_id))
 
 
-@app.post("/projects/{project_id}/testing/link")
+@app.post("/projects/{project_id}/testing/link", dependencies=[Depends(only_local)])
 def link_test(
     project_id: str, test: Annotated[str, Form()], result: Annotated[str, Form()] = "", keep: Annotated[str, Form()] = "yes"
 ) -> RedirectResponse:

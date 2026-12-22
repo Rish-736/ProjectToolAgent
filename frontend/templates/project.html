@@ -203,7 +203,12 @@
   {% endif %}
 </section>
 
+{% if config.HOSTED %}
+<p class="note">Save the address of this page to come back later. Anyone who has it can open this project. It is deleted {{ config.KEEP_DAYS }} days after your last change.</p>
+<details class="remove"><summary>Delete this project now</summary><form action="/projects/{{ a.id }}/delete" method="post" data-forget="{{ a.id }}"><p>This removes everything the website stored about {{ a.name }} for good.</p><button class="danger">Delete for good</button></form></details>
+{% else %}
 <p class="note">This project is saved on your computer. You can delete it on the <a href="/#projects">start page</a>.</p>
+{% endif %}
 </div>
 </div>
 {% endblock %}

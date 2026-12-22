@@ -36,6 +36,15 @@
   {% endif %}
   {% for n in v.inspection.notes %}<p class="warning">{{ n }}</p>{% endfor %}
   {% endif %}
+  {% if config.HOSTED %}
+  <p>A website cannot open folders on your computer, so running tests needs the free version on your own computer.</p>
+  <ol class="how">
+    <li><a href="{{ repo }}">Download ProjectToolAgent</a> and double-click <code>start.bat</code>.</li>
+    <li>Upload the same documents there.</li>
+    <li>Open this step again and connect the folder with your code.</li>
+  </ol>
+  <p>Below you can still see your documented tests, copy prompts to write them, and record tests you did by hand.</p>
+  {% else %}
   <details {% if not v.inspection or folder_error %}open{% endif %}>
     <summary>{{ "Use another folder" if v.inspection else "Connect a folder" }}</summary>
     <form class="connect" action="/projects/{{ a.id }}/testing/folder" method="post">
@@ -47,6 +56,7 @@
       <button class="primary">Connect</button>
     </form>
   </details>
+  {% endif %}
 </section>
 
 {% if v.inspection %}

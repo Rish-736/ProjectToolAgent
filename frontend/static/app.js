@@ -1,5 +1,10 @@
 "use strict";
 
+const hosted = "hosted" in document.body.dataset;
+const noAnswer = hosted
+  ? "The website did not answer. Check your internet connection, then try again."
+  : "The app did not answer. Check that its window is still open, then try again.";
+
 // Upload without leaving the page, so chosen files are kept when one of them has a problem.
 const form = document.getElementById("upload");
 if (form) {
@@ -41,6 +46,11 @@ if (form) {
       say("Choose at least one document first.", true);
       return;
     }
+    const size = inputs.reduce((sum, input) => sum + (input.files[0]?.size || 0), 0);
+    if (Number(form.dataset.max) && size > Number(form.dataset.max)) {
+      say("These files are too large for this website. Use smaller files, or the version for your own computer.", true);
+      return;
+    }
     button.disabled = true;
     const started = Date.now();
     const tick = () => say(`Reading your documents… ${Math.round((Date.now() - started) / 1000)} s`);
@@ -60,7 +70,7 @@ if (form) {
       say(result.message || "Fix the file marked above, then try again.", true);
     } catch {
       clearInterval(timer);
-      say("The app did not answer. Check that its window is still open, then try again.", true);
+      say(noAnswer, true);
     }
     button.disabled = false;
   });
@@ -87,7 +97,7 @@ document.querySelectorAll("form[data-async]").forEach((job) => {
     status.classList.remove("bad");
     tick();
     const timer = setInterval(tick, 1000);
-    let message = "The app did not answer. Check that its window is still open, then try again.";
+    let message = noAnswer;
     try {
       const result = await (await fetch(job.action, { method: "POST", body })).json();
       if (result.redirect) {
@@ -149,3 +159,42 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     }
   });
 });
+
+// The public website shows nobody a list of projects, so the browser remembers its own.
+if (hosted) {
+  const key = "projects";
+  const load = () => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || [];
+    } catch {
+      return [];
+    }
+  };
+  const store = (list) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
+    } catch {
+      // The browser does not allow storing. The address of the project still works.
+    }
+  };
+  const { project, name } = document.getElementById("main").dataset;
+  if (project) store([{ id: project, name }, ...load().filter((p) => p.id !== project)]);
+
+  document.querySelectorAll("[data-forget]").forEach((job) => {
+    job.addEventListener("submit", () => store(load().filter((p) => p.id !== job.dataset.forget)));
+  });
+
+  const list = document.querySelector("[data-projects]");
+  const known = load().filter((p) => /^[0-9a-f]{16}$/.test(p.id));
+  if (list && known.length) {
+    known.forEach((p) => {
+      const link = document.createElement("a");
+      link.href = `/projects/${p.id}`;
+      link.textContent = p.name;
+      const item = document.createElement("li");
+      item.append(link);
+      list.append(item);
+    });
+    list.closest("section").hidden = false;
+  }
+}

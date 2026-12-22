@@ -6,7 +6,7 @@
   <p class="lead">Upload the documents that describe your project. You see what is missing or contradictory, which few tools are worth adding, how to set them up, and which of your tests really pass.</p>
 </section>
 
-<form id="upload" action="/projects" method="post" enctype="multipart/form-data">
+<form id="upload" data-max="{{ config.MAX_UPLOAD_BYTES }}" action="/projects" method="post" enctype="multipart/form-data">
   <h2>Upload your documents</h2>
   <p>Start with one file or add them all together. You can add the others later.</p>
   {{ upload.slots() }}
@@ -14,10 +14,20 @@
     <button class="primary">Analyze my project</button>
     <p class="status" role="status"></p>
   </div>
+  {% if config.HOSTED %}
+  <p class="note">All files together can have up to 4 MB. This website stores what it reads from them, so that you can come back. Anyone who has the address of your project can open it. You can delete it at any time, and it is deleted {{ config.KEEP_DAYS }} days after your last change. For confidential documents or larger files, use the <a href="{{ repo }}">version for your own computer</a>.</p>
+  {% else %}
   <p class="note">Your files are read on this computer. Nothing is sent anywhere unless you ask for it later.</p>
+  {% endif %}
 </form>
 
-{% if projects %}
+{% if config.HOSTED %}
+<section class="history" id="projects" hidden>
+  <h2>Your projects</h2>
+  <p>Only this browser remembers this list. To open a project on another device, save its address.</p>
+  <ul class="excerpts" data-projects></ul>
+</section>
+{% elif projects %}
 <section class="history" id="projects">
   <h2>Your projects</h2>
   <div class="scroll"><table>

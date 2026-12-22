@@ -9,6 +9,7 @@ import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
+from app import config
 from app.models.testing import Inspection, Part, Suite
 
 _SKIP = {
@@ -32,6 +33,8 @@ class FolderError(Exception):
 
 
 def open_folder(text: str) -> Path:
+    if config.HOSTED:
+        raise FolderError("This works only in the version on your own computer.")
     text = text.strip().strip("\"'")
     if not text:
         raise FolderError("Enter the full path of your project folder.")

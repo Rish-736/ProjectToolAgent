@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import shutil
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 
@@ -26,6 +27,8 @@ from app.models.testing import Run, TestingState
 
 log = logging.getLogger(__name__)
 _documents = TypeAdapter(list[ParsedDocument])
+# Only set on the public website, where each request works in its own temporary folder.
+request_root: ContextVar[Path | None] = ContextVar("request_root", default=None)
 
 
 def new_id() -> str:
@@ -35,7 +38,7 @@ def new_id() -> str:
 def folder(project_id: str) -> Path:
     if not re.fullmatch(r"[0-9a-f]{16}", project_id):
         raise FileNotFoundError(project_id)
-    return config.OUTPUT_DIR / project_id
+    return (request_root.get() or config.OUTPUT_DIR) / project_id
 
 
 def save(project_id: str, documents: list[ParsedDocument], new_images: Path | None = None) -> None:
@@ -70,6 +73,8 @@ class ProjectEntry(BaseModel):
 
 def list_projects() -> list[ProjectEntry]:
     """Newest first. A damaged project is skipped, so it cannot block the start page."""
+    if config.HOSTED:
+        return []  # projects belong to different people, so only the browser remembers its own
     entries = []
     for base in config.OUTPUT_DIR.glob("*") if config.OUTPUT_DIR.is_dir() else []:
         if not re.fullmatch(r"[0-9a-f]{16}", base.name) or not (base / "analysis.json").is_file():

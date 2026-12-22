@@ -14,6 +14,6 @@
 <div class="slots">
   {{ slot("architecture", "Project architecture PDF", ".pdf", "Says what you are building: goals, parts, technologies and requirements.", max_pdf_mb, current.architecture) }}
   {{ slot("testing", "Project testing MD", ".md,.markdown,.txt", "Says how you will check that it works: tests, steps and expected results.", max_md_mb, current.testing) }}
-  {{ slot("context", "Project context MD", ".md,.markdown,.txt", "Details from earlier AI conversations. The prompt on the home page creates it.", max_md_mb, current.context, True) }}
+  {{ slot("context", "Project context MD", ".md,.markdown,.txt", "The file that ChatGPT, Claude or Codex wrote with the prompt from the home page. This one file is enough.", max_md_mb, current.context) }}
 </div>
 {% endmacro %}

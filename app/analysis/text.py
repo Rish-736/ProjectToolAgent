@@ -36,15 +36,12 @@ def is_undecided(text: str) -> bool:
 
 def stated_certainty(text: str) -> Certainty | None:
     """Labels that the context prompt asks for. Upper case only, so normal prose does not match."""
-    if re.search(r"\bUNKNOWN\b", text):
-        return Certainty.UNKNOWN
-    if re.search(r"\bASSUMPTION\b", text):
-        return Certainty.ASSUMPTION
-    if re.search(r"\bPROPOSED\b", text):
-        return Certainty.PROPOSED
-    if re.search(r"\bCONFIRMED\b|\bIMPLEMENTED AND VERIFIED\b|\bALREADY INSTALLED\b", text):
-        return Certainty.DOCUMENTED
-    return None
+    # The first label is the status. "PROPOSED; exact version UNKNOWN" is a proposal.
+    first = re.search(r"\b(?:UNKNOWN|ASSUMPTION|PROPOSED|CONFIRMED|IMPLEMENTED AND VERIFIED|ALREADY INSTALLED)\b", text)
+    if first is None:
+        return None
+    named = {"UNKNOWN": Certainty.UNKNOWN, "ASSUMPTION": Certainty.ASSUMPTION, "PROPOSED": Certainty.PROPOSED}
+    return named.get(first.group(), Certainty.DOCUMENTED)
 
 
 def cell(block: Block, *names: str) -> str:

@@ -1,4 +1,7 @@
 {
+  "Context7": {"docs": "https://context7.com/docs", "repo": "upstash/context7", "mcp": ["io.github.upstash/context7"], "plugin": "context7"},
+  "PDF and Word files": {"docs": "https://github.com/anthropics/skills", "claude_skill": "pdf", "codex_skill": "pdf"},
+  "Security review": {"docs": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/security-guidance", "plugin": "security-guidance", "codex_skill": "security-best-practices"},
   "Python": {"docs": "https://docs.python.org/3/", "repo": "python/cpython", "check": "python --version"},
   "JavaScript": {"docs": "https://developer.mozilla.org/en-US/docs/Web/JavaScript"},
   "TypeScript": {"docs": "https://www.typescriptlang.org/docs/", "repo": "microsoft/TypeScript", "npm": "typescript"},
@@ -91,7 +94,7 @@
   "pytest": {"docs": "https://docs.pytest.org/", "repo": "pytest-dev/pytest", "pypi": "pytest"},
   "Jest": {"docs": "https://jestjs.io/docs/getting-started", "repo": "jestjs/jest", "npm": "jest"},
   "Vitest": {"docs": "https://vitest.dev/guide/", "repo": "vitest-dev/vitest", "npm": "vitest"},
-  "Playwright": {"docs": "https://playwright.dev/", "repo": "microsoft/playwright", "npm": "@playwright/test", "pypi": "pytest-playwright", "mcp": ["io.github.microsoft/playwright-mcp"], "codex_skill": "playwright", "claude_skill": "webapp-testing"},
+  "Playwright": {"docs": "https://playwright.dev/", "repo": "microsoft/playwright", "npm": "@playwright/test", "pypi": "pytest-playwright", "mcp": ["io.github.microsoft/playwright-mcp"], "plugin": "playwright", "codex_skill": "playwright", "claude_skill": "webapp-testing"},
   "Cypress": {"docs": "https://docs.cypress.io/", "repo": "cypress-io/cypress", "npm": "cypress"},
   "Selenium": {"docs": "https://www.selenium.dev/documentation/", "repo": "SeleniumHQ/selenium", "pypi": "selenium", "npm": "selenium-webdriver"},
   "JUnit": {"docs": "https://docs.junit.org/", "repo": "junit-team/junit-framework"},

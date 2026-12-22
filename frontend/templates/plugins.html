@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% set step = 6 %}
+{% block title %}Plugins for {{ a.name }} - ProjectToolAgent{% endblock %}
+
+{% macro command(id, text) %}
+<div class="command">
+  <pre id="{{ id }}" tabindex="0">{{ text }}</pre>
+  <button type="button" class="secondary" data-copy="{{ id }}">Copy</button>
+  <p class="status" role="status"></p>
+</div>
+{% endmacro %}
+
+{% macro card(c, id) %}
+<article class="step">
+  <h3>{{ c.item.candidate.name }}</h3>
+  <p><b>What for:</b> {{ c.purpose }}.{% if not c.now %} {{ c.item.why }}{% endif %}</p>
+  {% if c.needs_node %}<p class="note">Needs <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">Node.js</a> on your computer.</p>{% endif %}
+  {% for s in c.steps %}
+  {% set n = loop.index %}
+  <p class="where {% if s.where not in ['Any terminal', 'Terminal in your project folder'] %}other{% endif %}">{% if c.steps|length > 1 %}{{ n }}. {{ s.title }}. {% endif %}{{ s.where }}{% if s.file_name %}: {{ s.file_name }}{% endif %}</p>
+  {% if s.skip_when %}<p class="note">Skip this if {{ s.skip_when }}.</p>{% endif %}
+  {% if not s.commands %}<p>{{ s.what }}</p>{% for link in s.links %}<p><a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ link }}</a></p>{% endfor %}{% endif %}
+  {% for text in s.commands %}{{ command(id ~ "-" ~ n ~ "-" ~ loop.index, text) }}{% endfor %}
+  {% endfor %}
+  <details><summary>Check it, or get help</summary>
+    {% if c.item.candidate.summary %}<p>In its maker's words: “{{ c.item.candidate.summary }}”</p>{% endif %}
+    {% for s in c.steps %}
+    <p>{% if c.steps|length > 1 %}<b>{{ s.title }}.</b> {% endif %}You should see: {{ s.expect }}</p>
+    {% if s.check %}<p>To check, use <code>{{ s.check }}</code> ({{ s.check_where }}). You should see: {{ s.check_expect }}</p>{% endif %}
+    <p>If it does not work: {{ s.if_it_fails }}</p>
+    {% endfor %}
+    {% for text in c.item.attention %}<p class="warning">{{ text }}</p>{% endfor %}
+    {% for url in [c.item.candidate.docs_url, c.item.candidate.repo_url] if url %}<p><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></p>{% endfor %}
+  </details>
+</article>
+{% endmacro %}
+
+{% macro plugins(name, cards) %}
+{% set prefix = name|lower|replace(" ", "-") %}
+{% for c in cards if c.now %}{{ card(c, prefix ~ "-now-" ~ loop.index) }}{% else %}
+<p><b>You need no plugin right now.</b> Nothing in your documents asks for one.</p>
+{% endfor %}
+{% set later = cards|rejectattr("now")|list %}
+{% if later %}
+<h3 class="later">Add these only if you really use the technology</h3>
+<p>Your documents name it, but it is not decided, or the help is only a convenience.</p>
+{% for c in later %}{{ card(c, prefix ~ "-later-" ~ loop.index) }}{% endfor %}
+{% endif %}
+{% endmacro %}
+
+{% block main %}
+<section class="intro">
+  <h1>Plugins for {{ a.name }}</h1>
+  {% if not cards %}
+  <p class="lead">The app now looks for plugins that fit your documents. This takes a few seconds.</p>
+  {% else %}
+  <p class="lead">Copy each command and run it at the place written above it.</p>
+  {% endif %}
+  {% if open %}<p class="warning">Your documents disagree about {{ open|map(attribute="topic")|join(", ") }}. <a href="/projects/{{ a.id }}#disagreements">Choose the right answer</a>, because the result depends on it.</p>{% endif %}
+  {% if not cards or outdated %}
+  <form data-async="Looking for plugins" data-next="/projects/{{ a.id }}/plugins" {% if not cards %}data-auto{% endif %} action="/projects/{{ a.id }}/tools" method="post">
+    <div class="actions"><button class="primary">{{ "Search again" if cards else "Find plugins" }}</button><p class="status" role="status"></p></div>
+  </form>
+  {% endif %}
+  {% if cards is not none %}
+  <form action="/projects/{{ a.id }}/assistants" method="post">
+    <input type="hidden" name="page" value="plugins">
+    <fieldset class="choices">
+      <legend>I use:</legend>
+      {% for name in all_assistants %}<label><input type="checkbox" name="assistant" value="{{ name }}" {% if name in assistants %}checked{% endif %}> {{ name }}</label>{% endfor %}
+      <button class="secondary small">Update</button>
+    </fieldset>
+  </form>
+  {% endif %}
+</section>
+
+{% if cards %}
+{% for name, list in cards.items() %}
+<section class="group">
+  <h2>{{ name }}</h2>
+  {% if loop.first %}{{ plugins(name, list) }}
+  {% else %}<details><summary>Show the plugins for {{ name }} ({{ list|selectattr("now")|list|length }})</summary>{{ plugins(name, list) }}</details>{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+
+{% if cards is not none %}
+<section class="group">
+  <h2>More details</h2>
+  {% if packages %}<p>Your own code also needs: <b>{{ packages|join(", ") }}</b>. The full setup shows how to install {{ "it" if packages|length == 1 else "them" }}.</p>{% endif %}
+  <div class="actions">
+    <a class="button secondary" href="/projects/{{ a.id }}/setup">Full setup of the project</a>
+    <a class="button secondary" href="/projects/{{ a.id }}">What was found in my documents</a>
+    <a class="button secondary" href="/projects/{{ a.id }}/tools">Everything that was compared</a>
+    <a class="button secondary" href="/projects/{{ a.id }}/report">Download report</a>
+  </div>
+  <p class="note">The commands were not tried on your computer. Plugins come from other makers, so install only what you need.</p>
+</section>
+{% endif %}
+{% endblock %}

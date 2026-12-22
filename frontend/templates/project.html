@@ -34,7 +34,9 @@
 
 <div class="layout">
 <nav class="contents" aria-label="On this page">
+{% if not config.HOSTED %}
   <a href="#ai">AI reading <b>{{ "on" if a.ai_model else "off" }}</b></a>
+{% endif %}
   <a href="#documents">Documents <b>{{ a.documents|length }}</b></a>
   <a href="#disagreements">Disagreements <b>{{ a.conflicts|length }}</b></a>
   <a href="#missing">Missing <b>{{ a.gaps|length }}</b></a>

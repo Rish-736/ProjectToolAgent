@@ -49,6 +49,11 @@ def choose_for_assistants(
     """The fewest tools that cover every assistant in use. Maps the position of each kept option to its assistants."""
     chosen: dict[int, set[Assistant]] = {}
     missing = set(assistants)
+    # In Claude Code a plugin is a single command, so it is preferred when there is one.
+    plugin = next((i for i, o in enumerate(options) if o.kind == Kind.PLUGIN), None)
+    if plugin is not None and Assistant.CLAUDE in missing:
+        chosen[plugin] = {Assistant.CLAUDE}
+        missing.discard(Assistant.CLAUDE)
     order = [Kind.MCP, Kind.PLUGIN, Kind.CLAUDE_SKILL, Kind.CODEX_SKILL]
     while missing:
         best = max(

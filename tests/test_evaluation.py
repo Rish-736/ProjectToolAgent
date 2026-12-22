@@ -123,11 +123,12 @@ def test_plan_driver_and_service_package():
     assert result(e, "Stripe").verdict == Verdict.RECOMMENDED
 
 
-def test_an_idea_is_optional_and_help_for_it_is_rejected():
+def test_an_idea_and_help_for_it_are_optional():
     analysis = run(architecture=STACK + "- Grafana may be added later\n")
     e = judge(analysis, tool("Grafana", Kind.SOFTWARE), helper("Grafana"))
     assert result(e, "Grafana", Kind.SOFTWARE).verdict == Verdict.OPTIONAL
-    assert result(e, "Grafana", Kind.MCP).verdict == Verdict.REJECTED
+    assert result(e, "Grafana", Kind.MCP).verdict == Verdict.OPTIONAL
+    assert "Only if you decide" in result(e, "Grafana", Kind.MCP).why
 
 
 def test_help_for_the_assistant_is_optional_unless_the_documents_ask_for_it():
@@ -210,7 +211,7 @@ def test_two_server_languages_leave_the_driver_open():
 @pytest.mark.parametrize(
     ("assistants", "kept"),
     [
-        (BOTH, [Kind.MCP]),  # one tool that serves both beats two
+        (BOTH, [Kind.PLUGIN, Kind.CODEX_SKILL]),  # a plugin is the simplest way in Claude Code
         (CLAUDE, [Kind.PLUGIN]),
         (CODEX, [Kind.CODEX_SKILL]),
         ([], []),

@@ -4,6 +4,7 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from app.ingestion.errors import DocumentError
+from app.ingestion.text_tables import take_tables
 from app.models.document import Block, BlockKind, DocKind, ParsedDocument
 
 _parser = MarkdownIt("commonmark").enable(["table", "strikethrough"])
@@ -66,9 +67,21 @@ def read_markdown(data: bytes, filename: str, kind: DocKind) -> ParsedDocument:
                 Block(kind=block_kind, text=content, line=line, path=[h for _, h in path], **extra)
             )
 
+    text, tables = take_tables(text.replace("\r\n", "\n"))
+
+    def add_tables(before: float) -> None:
+        while tables and tables[0].line < before:
+            table = tables.pop(0)
+            titles = [_plain(_parser.parseInline(h)[0]) for h in table.headers]
+            for number, values in table.rows:
+                row_cells = [_plain(_parser.parseInline(v)[0]) for v in values]
+                add(BlockKind.TABLE_ROW, " | ".join(c for c in row_cells if c), number, cells=dict(zip(titles, row_cells, strict=False)))
+
     tokens = _parser.parse(text)
     for i, tok in enumerate(tokens):
         line = tok.map[0] + 1 if tok.map else row_line
+        if tok.map:
+            add_tables(line)
         if tok.type == "heading_open":
             level, title = int(tok.tag[1]), " ".join(_plain(tokens[i + 1]).split())
             while path and path[-1][0] >= level:
@@ -111,6 +124,8 @@ def read_markdown(data: bytes, filename: str, kind: DocKind) -> ParsedDocument:
                 add(BlockKind.LIST_ITEM, content.strip(), line)
             else:
                 add(BlockKind.PARAGRAPH, content, line)
+
+    add_tables(float("inf"))
 
     if images:
         warnings.append(

@@ -1,5 +1,6 @@
 """Collects the parts of the documents that describe the project: topics, modules and its name."""
 
+import itertools
 import re
 
 from app.analysis.text import cell, is_undecided, shorten
@@ -25,7 +26,7 @@ TOPICS: list[tuple[str, str, re.Pattern[str]]] = [
 _MAX_EXCERPTS = 12
 _MODULE_SECTION = re.compile(r"\bmodules?\b|\bcomponents?\b|\bsubsystems?\b|\bservices\b", re.I)
 _MODULE_HEADING = re.compile(r"^(?:\d+(?:\.\d+)*\.?\s+)?(?:module|component|subsystem)\s*(?:\d+|[A-Z]\b)?\s*[:.\-–—]\s*(.+)$", re.I)
-_NUMBERING = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
+_NUMBERING = re.compile(r"^(?:\d+(?:\.\d+)*\.?\s+|M\d+\s*[-–—:.]+\s*)")
 _NAMED_ITEM = re.compile(r"^([A-Z][\w /&+.-]{1,48}?)\s*(?::|\s[-–—])\s+(.{8,})$", re.S)
 _NOT_A_MODULE = re.compile(
     r"overview|interaction|data ?flow|diagram|requirement|responsibilit|summary|introduction|^(?:note|example|figure|"
@@ -93,10 +94,15 @@ def find_modules(documents: list[ParsedDocument]) -> list[Module]:
                 if named or in_section:
                     following = doc.blocks[i + 1] if i + 1 < len(doc.blocks) else None
                     body = following.text if following and following.kind in (BlockKind.PARAGRAPH, BlockKind.LIST_ITEM) else ""
+                    if re.fullmatch(r"[\w ]{3,40}:", body.strip()):  # only a label, such as "Responsibilities:"
+                        items = itertools.takewhile(lambda b: b.kind == BlockKind.LIST_ITEM, doc.blocks[i + 2 : i + 6])
+                        body = " ".join(b.flat for b in items) or body
                     add(named.group(1) if named else block.flat, body, source)
             elif block.kind == BlockKind.TABLE_ROW:
                 column = next(iter(block.cells), "")
                 name = block.cells.get(column, "")
+                if re.search(r"\bapis?\b|external|third[- ]party", parent, re.I):
+                    continue  # services of other companies are not parts of this project
                 if re.fullmatch(r"(?:\w+ )?(?:module|component|subsystem|service)s?(?: name)?", column, re.I) and name:
                     detail = cell(block, "description", "responsibility", "responsibilities", "purpose", "role", "function")
                     add(name, detail, source)
@@ -114,11 +120,13 @@ def find_modules(documents: list[ParsedDocument]) -> list[Module]:
 
 
 def find_project_name(documents: list[ParsedDocument]) -> tuple[str, Certainty]:
-    label = re.compile(r"^\W*project (?:name|title)\W*[:|]\s*(.{2,80}?)\s*(?:\n|$)", re.I)
-    for doc in documents:
-        for block in doc.blocks:
-            if (match := label.match(block.text)) and not is_undecided(match.group(1)):
-                return match.group(1).strip(" .*"), Certainty.DOCUMENTED
+    value = r"\W*[:|]\s*([^\n|]{2,80}?)\s*(?:\n|\||$)"
+    label = re.compile(r"^\W*project (?:name|title)" + value, re.I)
+    short = re.compile(r"^\W*project" + value, re.I)  # "Project: X" counts only at the very top
+    places = [(label, b) for d in documents for b in d.blocks] + [(short, b) for d in documents for b in d.blocks[:4] if b.kind != BlockKind.HEADING]
+    for pattern, block in places:
+        if (match := pattern.match(block.text)) and not is_undecided(match.group(1)):
+            return match.group(1).strip(" .*"), Certainty.DOCUMENTED
     for doc in documents:
         title = re.sub(r"^project\s*:\s*", "", doc.title.strip(), flags=re.I)
         if title and not _SKIP_TITLE.match(title) and len(title) <= 100:

@@ -12,13 +12,18 @@ developer.
 
 ## What it does for you
 
-| Step | What you get |
+1. **Upload** the documents of your project. A context file from ChatGPT or Claude is enough.
+2. **Get your plugins.** The next page lists the plugins worth adding to Claude Code or Codex, with the
+   commands to copy.
+
+That is all you need. If you want more, these pages are optional:
+
+| Page | What you get |
 |---|---|
-| **1. Upload** | Give it your project plan (PDF) and your test plan (MD). |
-| **2. Review** | See requirements, parts, technologies and tests, each with its page or line. It also shows what is missing and where your documents contradict each other. |
-| **3. Tools** | A short list of tools worth adding, each with a reason. Often the answer is that you need nothing more. |
-| **4. Setup** | Numbered steps with commands to copy, for your project, Claude Code and Codex. |
-| **5. Testing** | Run the tests of your code and see which planned tests really pass. |
+| **Review** | What the app found in your documents, what is missing and where they contradict each other |
+| **All tools** | Everything that was compared, with the reasons |
+| **Full setup** | Numbered steps for the whole project, including packages for your code |
+| **Testing** | Run the tests of your code and see which planned tests really pass |
 
 At the end you can download one report with everything.
 
@@ -63,16 +68,18 @@ Then open <http://127.0.0.1:8765>. This way of starting has not been tested on a
 
 </details>
 
+![The plugins page with commands to copy](docs/images/2-plugins.jpg)
+
 ## Try it without your own documents
 
 The `samples` folder contains an invented greenhouse project.
 
 1. On the start page, choose `sample_architecture.pdf`, `sample_testing.md` and `sample_context.md`, and
-   click **Analyze my project**.
-2. Answer the three disagreements. They are there on purpose.
-3. Click **Continue to tools**, then **Find tools**.
-4. Click **Continue to setup** and look at the steps. You do not have to run them.
-5. Click **Continue to testing**. Enter the full path of the folder `samples\sample_project`, tick the
+   click **Find my plugins**.
+2. Open **Review** and answer the three disagreements. They are there on purpose.
+3. The plugins and their commands appear after a few seconds. You do not have to run them.
+4. Open **Full setup** and look at the steps. You do not have to run them.
+5. Open **Testing**. Enter the full path of the folder `samples\sample_project`, tick the
    box and click **Connect**. Then click **Run this command**. One test fails on purpose. This part
    needs [Node.js](https://nodejs.org/en/download).
 
@@ -90,9 +97,9 @@ The `samples` folder contains an invented greenhouse project.
 
 | Document | Needed? | What should be in it |
 |---|---|---|
-| Architecture PDF | One of these two | What you are building: goals, parts, technologies, requirements |
-| Testing MD | One of these two | How you will check it: tests, steps, expected results |
-| Context MD | Optional | Details from earlier AI conversations |
+| Architecture PDF | One of these three | What you are building: goals, parts, technologies, requirements |
+| Testing MD | One of these three | How you will check it: tests, steps, expected results |
+| Context MD | One of these three | Details from earlier AI conversations |
 
 An MD file is a plain text file with simple formatting, such as `# Heading`.
 
@@ -107,7 +114,7 @@ and write one point for each requirement.
 
 ## Is it safe and private?
 
-- On your own computer, your documents stay there. **Find tools** sends only public technology names, such as
+- On your own computer, your documents stay there. The plugin search sends only public technology names, such as
   “PostgreSQL”, to official websites.
 - The app installs nothing. You run every setup command yourself.
 - Text that looks like a password or key is hidden. This catches common formats only, so remove

@@ -31,6 +31,7 @@ from app.models.recommendation import Assistant, Evaluation, Verdict
 from app.models.setup import SetupPlan, System
 from app.reporting.final_report import REPORT_NAME, build_report
 from app.reporting.report_generator import build_setup_guide
+from app.setup.plugins import package_names, plugin_cards
 from app.setup.planner import is_selected, plan_setup, selection_key
 
 log = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ def _handle_upload(project_id: str, existing: list[ParsedDocument], uploads: dic
             return JSONResponse({"message": "Choose at least one document first."}, 400)
         documents = [d for d in existing if d.kind not in new] + list(new.values())
         storage.save(project_id, documents, images if DocKind.ARCHITECTURE in new else None)
-    return JSONResponse({"redirect": f"/projects/{project_id}"})
+    return JSONResponse({"redirect": f"/projects/{project_id}", "next": f"/projects/{project_id}/plugins"})
 
 
 @app.get("/")
@@ -192,6 +193,23 @@ def show_project(request: Request, project_id: str) -> HTMLResponse:
     return templates.TemplateResponse(request, "project.html", values)
 
 
+@app.get("/projects/{project_id}/plugins")
+def show_plugins(request: Request, project_id: str) -> HTMLResponse:
+    """The page that opens after an upload: only the plugins and how to install them."""
+    analysis, evaluation = storage.load(project_id), _evaluation(project_id)
+    system = storage.load_setup_choices(project_id).system
+    values = {
+        "a": analysis,
+        "cards": plugin_cards(analysis, evaluation, system) if evaluation else None,
+        "packages": package_names(evaluation) if evaluation else [],
+        "outdated": storage.load_discovery(project_id)[1],
+        "open": [c for c in analysis.open_conflicts if c.subject in ("technology", "use", "version")],
+        "all_assistants": list(Assistant),
+        "assistants": storage.load_assistants(project_id),
+    }
+    return templates.TemplateResponse(request, "plugins.html", values)
+
+
 def _provider() -> tuple[AiProvider | None, str]:
     if config.HOSTED:
         return None, ""  # strangers must not spend the owner's AI credit
@@ -253,10 +271,12 @@ def _evaluation(project_id: str) -> Evaluation | None:
 
 
 @app.post("/projects/{project_id}/assistants")
-def choose_assistants(project_id: str, assistant: Annotated[list[Assistant] | None, Form()] = None) -> RedirectResponse:
+def choose_assistants(
+    project_id: str, assistant: Annotated[list[Assistant] | None, Form()] = None, page: Annotated[str, Form()] = ""
+) -> RedirectResponse:
     storage.load_rules_only(project_id)  # stop here if there is no such project
     storage.save_assistants(project_id, assistant or [])
-    return RedirectResponse(f"/projects/{project_id}/tools", 303)
+    return RedirectResponse(f"/projects/{project_id}/{'plugins' if page == 'plugins' else 'tools'}", 303)
 
 
 @app.post("/projects/{project_id}/tools")

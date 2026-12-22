@@ -84,11 +84,9 @@ def list_projects() -> list[ProjectEntry]:
         except (ValidationError, OSError):
             log.warning("The project in %s could not be read", base)
             continue
-        page, step = "", "Review"
+        page, step = "/plugins", "Plugins"
         if (base / "testing.json").exists():
             page, step = "/testing", "Testing"
-        elif (base / "discovery.json").exists():
-            page, step = "/setup", "Setup"
         entries.append(
             ProjectEntry(id=base.name, name=analysis.name, analyzed=analysis.created, documents=[d.filename for d in analysis.documents], next_page=page, next_step=step)
         )

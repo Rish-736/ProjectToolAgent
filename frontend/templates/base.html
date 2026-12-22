@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ProjectToolAgent{% endblock %}</title>
   <link rel="icon" href="data:,">
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
@@ -12,15 +13,14 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <a class="brand" href="/">ProjectToolAgent</a>
-    <ol class="steps" aria-label="Steps">
+    <nav class="steps" aria-label="Pages">
       {% set step = step|default(1) %}
-      {% for name in ["Upload", "Review", "Tools", "Setup", "Testing"] %}
-      {% set link = {1: "/", 2: "/projects/" ~ a.id if a else "", 3: "/projects/" ~ a.id ~ "/tools" if a else "", 4: "/projects/" ~ a.id ~ "/setup" if a else "", 5: "/projects/" ~ a.id ~ "/testing" if a else ""}.get(loop.index) %}
-      <li {% if loop.index == step %}aria-current="step"{% endif %}>
-        {%- if link and loop.index != step %}<a href="{{ link }}">{{ name }}</a>{% else %}{{ name }}{% endif %}
-      </li>
+      {% set base = "/projects/" ~ a.id if a else "" %}
+      {% for number, name, link in [(1, "Upload", "/"), (6, "Plugins", base ~ "/plugins"), (2, "Review", base), (3, "All tools", base ~ "/tools"), (4, "Full setup", base ~ "/setup"), (5, "Testing", base ~ "/testing")] if a or number == 1 %}
+      {% if number == step %}<b aria-current="page">{{ name }}</b>{% else %}<a {% if number in [2, 3, 4, 5] %}class="later" {% endif %}href="{{ link }}">{{ name }}</a>{% endif %}
       {% endfor %}
-    </ol>
+      <button type="button" class="theme" data-theme-button>Dark mode</button>
+    </nav>
   </header>
   <main id="main"{% if config.HOSTED and a %} data-project="{{ a.id }}" data-name="{{ a.name }}"{% endif %}>{% block main %}{% endblock %}</main>
   {% if config.HOSTED %}<footer class="note">Free and open source. <a href="{{ repo }}">Get the code or the version for your own computer</a>.</footer>{% endif %}

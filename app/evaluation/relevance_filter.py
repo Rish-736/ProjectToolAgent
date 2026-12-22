@@ -19,8 +19,6 @@ def rejection_reason(candidate: Candidate, needs: list[Need], analysis: ProjectA
     technology = next((t for t in analysis.technologies if t.name == candidate.technology), None)
     if technology and technology.ruled_out:
         return f"You decided not to use {candidate.technology}."
-    if all(n.aspect == "assistant" and n.only_proposed for n in traced):
-        return f"{candidate.technology} is only an idea in your documents, so help for it would be too early."
     names = {t.name for t in analysis.technologies if not t.ruled_out}
     if (
         technology

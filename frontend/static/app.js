@@ -62,7 +62,7 @@ if (form) {
       if (result.redirect) {
         clearInterval(timer);
         say("Done. Opening the results…");
-        location.assign(result.redirect);
+        location.assign(result.next || result.redirect);
         return;
       }
       Object.entries(result.errors || {}).forEach(([name, text]) => showError(name, text));
@@ -102,7 +102,7 @@ document.querySelectorAll("form[data-async]").forEach((job) => {
       const result = await (await fetch(job.action, { method: "POST", body })).json();
       if (result.redirect) {
         clearInterval(timer);
-        history.replaceState(null, "", result.redirect);
+        history.replaceState(null, "", job.dataset.next || result.redirect);
         location.reload();
         return;
       }
@@ -116,6 +116,30 @@ document.querySelectorAll("form[data-async]").forEach((job) => {
     button.disabled = false;
   });
 });
+
+document.querySelector("form[data-auto]")?.requestSubmit();
+
+// Dark mode: follow the computer until the visitor chooses.
+const themeButton = document.querySelector("[data-theme-button]");
+if (themeButton) {
+  const root = document.documentElement;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
+  const label = () => {
+    themeButton.textContent = isDark() ? "Light mode" : "Dark mode";
+  };
+  themeButton.addEventListener("click", () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    try {
+      localStorage.setItem("theme", root.dataset.theme);
+    } catch {
+      // The choice then lasts only until the next page.
+    }
+    label();
+  });
+  system.addEventListener("change", label);
+  label();
+}
 
 // While tests run: show the newest output, and open the results at the end.
 const live = document.querySelector("[data-live]");
@@ -189,7 +213,7 @@ if (hosted) {
   if (list && known.length) {
     known.forEach((p) => {
       const link = document.createElement("a");
-      link.href = `/projects/${p.id}`;
+      link.href = `/projects/${p.id}/plugins`;
       link.textContent = p.name;
       const item = document.createElement("li");
       item.append(link);

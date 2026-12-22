@@ -171,7 +171,9 @@ def test_blocked_is_not_the_same_as_missing(tmp_path, monkeypatch):
 
 
 def test_sources_are_well_formed():
-    known = {entry.name for entry, _ in catalogue()}
+    from app.discovery.needs import _CAPABILITIES
+
+    known = {entry.name for entry, _ in catalogue()} | {name for _, name, _ in _CAPABILITIES}
     for name, source in registries.sources().items():
         assert name in known, name
         assert source.docs.startswith("https://"), name

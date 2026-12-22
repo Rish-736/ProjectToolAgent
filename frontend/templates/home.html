@@ -2,8 +2,8 @@
 {% import "_upload.html" as upload with context %}
 {% block main %}
 <section class="intro">
-  <h1>See what your project needs before you write code</h1>
-  <p class="lead">Upload the documents that describe your project. You see what is missing or contradictory, which few tools are worth adding, how to set them up, and which of your tests really pass.</p>
+  <h1>Find the right plugins for your project</h1>
+  <p class="lead">Upload the documents that describe your project. You get the plugins worth adding to Claude Code or Codex, with the commands to install them.</p>
 </section>
 
 <form id="upload" data-max="{{ config.MAX_UPLOAD_BYTES }}" action="/projects" method="post" enctype="multipart/form-data">
@@ -11,13 +11,13 @@
   <p>Start with one file or add them all together. You can add the others later.</p>
   {{ upload.slots() }}
   <div class="actions">
-    <button class="primary">Analyze my project</button>
+    <button class="primary">Find my plugins</button>
     <p class="status" role="status"></p>
   </div>
   {% if config.HOSTED %}
-  <p class="note">All files together can have up to 4 MB. This website stores what it reads from them, so that you can come back. Anyone who has the address of your project can open it. You can delete it at any time, and it is deleted {{ config.KEEP_DAYS }} days after your last change. For confidential documents or larger files, use the <a href="{{ repo }}">version for your own computer</a>.</p>
+  <p class="note">All files together can have up to 4 MB. This website stores what it reads from them, so that you can come back. Anyone who has the address of your project can open it. To find plugins, only the public names of technologies are looked up elsewhere. You can delete your project at any time, and it is deleted {{ config.KEEP_DAYS }} days after your last change. For confidential documents or larger files, use the <a href="{{ repo }}">version for your own computer</a>.</p>
   {% else %}
-  <p class="note">Your files are read on this computer. Nothing is sent anywhere unless you ask for it later.</p>
+  <p class="note">Your files are read on this computer and are not sent anywhere. To find plugins, the app looks up only the public names of technologies, such as “PostgreSQL”, online.</p>
   {% endif %}
 </form>
 

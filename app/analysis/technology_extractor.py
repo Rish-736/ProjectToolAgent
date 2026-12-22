@@ -26,6 +26,15 @@ _TENTATIVE = re.compile(
 )
 
 
+# What a person has done before is not what the project is built with.
+_PERSONAL_COLUMN = re.compile(r"^(?:work |prior |past )?experience\b|\bresume emphasis\b|^skills?\b", re.I)
+_PERSONAL_SECTION = re.compile(r"\b(?:candidate|applicant|personal) (?:profile|background|experience|skills)|\bwork experience\b|\babout me\b", re.I)
+
+
+def _is_personal(block: Block) -> bool:
+    return any(_PERSONAL_COLUMN.search(c) for c in block.cells) or section_matches(block, _PERSONAL_SECTION)
+
+
 class CatalogueEntry(BaseModel):
     name: str
     category: str
@@ -88,8 +97,8 @@ def _mention(entry: CatalogueEntry, match: re.Match[str], sentence: str, block: 
 
 def _unfamiliar(block: Block, source: SourceRef) -> Mention | None:
     """A technology table row or 'Label: name' line whose name is not in the catalogue."""
-    if not section_matches(block, _STACK_SECTION):
-        return None
+    if not section_matches(block, _STACK_SECTION) or re.search(r"\bcapability\b", " ".join(block.cells.values()), re.I):
+        return None  # "a way to create documents" is a wish, not a technology
     if block.kind == BlockKind.TABLE_ROW:
         name = cell(block, "technology", "tool", "package", "library", "framework", "name", "choice", "selection")
         category = cell(block, "category", "type", "layer", "purpose", "area", "component", "role")
@@ -117,7 +126,7 @@ def find_mentions(documents: list[ParsedDocument]) -> list[Mention]:
     mentions: list[Mention] = []
     for doc in documents:
         for block in doc.blocks:
-            if block.kind == BlockKind.CODE:
+            if block.kind == BlockKind.CODE or _is_personal(block):
                 continue
             source = doc.ref(block)
             found: list[Mention] = []

@@ -23,6 +23,9 @@ _CODE_TESTS = {"unit", "integration", "functional", "edge case", "validation", "
 _CAPABILITIES = [
     (re.compile(r"browser (?:automation|test)", re.I), "Playwright", "Control a web browser automatically"),
     (re.compile(r"\bgithub\b", re.I), "GitHub Actions", "Work with GitHub from the coding assistant"),
+    (re.compile(r"documentation (?:look-?up|search)|up[- ]to[- ]date doc|look up .{0,30}documentation|\bcontext7\b", re.I), "Context7", "Look up the current documentation of libraries"),
+    (re.compile(r"\b(?:pdf|docx)\b", re.I), "PDF and Word files", "Read, create and check PDF and Word files"),
+    (re.compile(r"security (?:scan|review|audit|check)|vulnerabilit", re.I), "Security review", "Find security mistakes in new code"),
     (re.compile(r"error (?:monitoring|tracking)", re.I), "Sentry", "See errors that happen while the project runs"),
 ]
 
